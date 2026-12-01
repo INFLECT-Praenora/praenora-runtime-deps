@@ -120,9 +120,12 @@ name only the files that changed.
    against that nlohmann/json, without its tests or examples, and installs into the same
    directory. Its build downloads nlohmann/json when it does not find it; the build sets
    `FETCHCONTENT_FULLY_DISCONNECTED`, which makes that an error.
-7. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
+7. **jsoncons** (`external/jsoncons`), header-only, installs its headers and its CMake package
+   into `<bundle>/jsoncons` with its defaults and without its tests. It does not use
+   nlohmann/json.
+8. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
    reads the versions the installed files report and stops when one of LLVM, libRoadRunner,
-   libAntimony, nlohmann/json and json-schema-validator differs from
+   libAntimony, nlohmann/json, json-schema-validator and jsoncons differs from
    [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), or when an object
    file path below `build/<preset>/work` is longer than `PRAENORA_DEPS_LONGEST_OBJECT_PATH` there
    (on Windows, configuration checks the build tree's path with that length,
@@ -147,8 +150,9 @@ The target `package` builds everything, then archives the bundle with CPack
   names a path in the build tree.
 - `bundle.consumer` configures and builds [`tests/consumer`](../tests/consumer), a project that
   finds the bundle through `find_package(PraenoraRuntimeDeps)` with the bundle as its only prefix,
-  finds json-schema-validator and nlohmann/json (and checks that both come from the bundle),
-  libRoadRunner and libAntimony as the Praenora runtime does, and links them into one program.
+  finds json-schema-validator, nlohmann/json and jsoncons (and checks that they come from the
+  bundle; jsoncons at exactly the bundle's version, as the Praenora runtime requests it),
+  libRoadRunner and libAntimony as the runtime does, and links them into one program.
   Before libSBML's package, it sets `EXPAT_LIBRARY` and `EXPAT_INCLUDE_DIR` from expat's package,
   as libRoadRunner's and libAntimony's builds do
   ([outputs.md](outputs.md#windows-library-names)). On Windows, it compiles the program with
@@ -157,9 +161,10 @@ The target `package` builds everything, then archives the bundle with CPack
   ([outputs.md](outputs.md#windows-compile-definitions)).
   The program compares the versions the libraries report with the bundle's, converts an Antimony
   model to SBML and simulates it with libRoadRunner against the exact solution, and validates a
-  valid and an invalid document against a JSON Schema with json-schema-validator. The
-  project also checks that the bundle's version file refuses a newer version, another operating
-  system, another architecture and, on macOS, an older deployment target.
+  valid and an invalid document against a JSON Schema with json-schema-validator, and against a
+  JSON Schema 2020-12 with jsoncons. The project also checks that the bundle's version file
+  refuses a newer version, another operating system, another architecture and, on macOS, an
+  older deployment target.
 
 The final check is a build of the Praenora runtime with its `roadrunner` and `antimony`
 providers against the bundle, and its tests ([outputs.md](outputs.md#consuming-a-bundle)).
@@ -182,8 +187,9 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
 2. Use the versions upstream uses together: libRoadRunner's release workflow
    (`.github/workflows/main.yml` in its repository) names the libroadrunner-deps and llvm-13.x
    releases it builds against (`libroadrunner_deps_release_version`, `llvm_release_version`).
-   For json-schema-validator and nlohmann/json, use the commits that the Praenora runtime pins
-   for its fetched dependencies (`cmake/PraenoraDependencies.cmake` in its repository).
+   For json-schema-validator, nlohmann/json and jsoncons, use the commits that the Praenora
+   runtime pins for its fetched dependencies (`cmake/PraenoraDependencies.cmake` in its
+   repository).
    When a release's tag does not compile with a supported compiler and the upstream branch of
    that release holds the fix, pin the branch's commit and record the name that
    `git describe --tags` gives it as its tag, as for LLVM (`v13.1-6-g4cb21e5280cb` on
@@ -198,7 +204,8 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    than `PRAENORA_DEPS_LONGEST_OBJECT_PATH`, set it to the length the message names and update
    the lengths in [Platform notes](#platform-notes) and in the workflow's comment.
 4. Build and check the bundle, then build and test the Praenora runtime against it. The runtime
-   accepts libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only; another release needs a
+   accepts libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and the runtime that
+   validates with jsoncons requires the jsoncons version it pins, exactly; another release needs a
    change in the runtime first.
 5. Update the tables in [README.md](../README.md) and the versions named in these documents, then
    stage the submodule and the files together:

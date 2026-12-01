@@ -1,9 +1,9 @@
 # Outputs
 
 A build produces a bundle: a directory that holds the installations of LLVM, libRoadRunner (with
-libroadrunner-deps), libAntimony and json-schema-validator (with nlohmann/json), their license
-files, a manifest and a CMake package. The `package` target archives it, and releases of this
-repository publish the archives ([releasing.md](releasing.md)). This document describes the
+libroadrunner-deps), libAntimony, json-schema-validator (with nlohmann/json) and jsoncons, their
+license files, a manifest and a CMake package. The `package` target archives it, and releases of
+this repository publish the archives ([releasing.md](releasing.md)). This document describes the
 bundle, its name and version, how the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) consumes it, and the
 licenses of what it holds.
@@ -30,13 +30,16 @@ licenses of what it holds.
                                     lib/cmake/nlohmann_json_schema_validator/;
                                     and the nlohmann/json 3.12.0 it is compiled against:
                                     include/nlohmann/, share/cmake/nlohmann_json/
+  jsoncons/                         jsoncons 1.10.0, header-only: include/jsoncons/,
+                                    include/jsoncons_ext/, share/cmake/jsoncons/
   licenses/                         license files: this repository's in praenora-runtime-deps/,
                                     each component's in <component>/ under its path in the
                                     upstream sources ([Licenses](#licenses))
 ```
 
 The installation directories correspond to the prefixes that the Praenora runtime's
-documentation calls `<LLVM>`, `<RR>`, `<ANT>` and `<json-schema-validator prefix>`. The file names
+documentation calls `<LLVM>`, `<RR>`, `<ANT>`, `<json-schema-validator prefix>` and
+`<jsoncons prefix>`. The file names
 are those of Linux and macOS; on Windows, several libraries have other names
 ([Windows library names](#windows-library-names)).
 
@@ -44,6 +47,10 @@ nlohmann/json names its version in the symbols of every function that takes its 
 json-schema-validator's, so a consumer of json-schema-validator must compile against the same
 nlohmann/json version. The bundle therefore holds both, and a consumer must find the bundle's
 nlohmann/json before any other ([Consuming a bundle](#consuming-a-bundle)).
+
+jsoncons is the JSON Schema validator (draft-07 and 2020-12) that replaces json-schema-validator in
+the Praenora runtime. The bundle holds both, so that versions of the runtime from before and after
+the change build against it. jsoncons does not use nlohmann/json.
 
 ## Names
 
@@ -53,7 +60,7 @@ A bundle's name identifies its version, platform, compiler and build type:
 praenora-runtime-deps-<version>-<os>-<arch>-<compiler>-<config>
 ```
 
-for example `praenora-runtime-deps-0.1.1-macos-arm64-appleclang17-release`. No field contains `-`.
+for example `praenora-runtime-deps-0.2.0-macos-arm64-appleclang17-release`. No field contains `-`.
 
 | Field | Values | Source |
 |---|---|---|
@@ -95,7 +102,7 @@ identifies the commit.
 
 The CMake package accepts a requested version when the bundle's version is at least that version
 and, while the major version is 0, has the same minor version (from 1.0, the same major version).
-A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.1)`.
+A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.2)`.
 
 ## Manifest
 
@@ -115,7 +122,7 @@ value that could not be determined is `null`.
 | `compiler.cxx_stdlib` | `libc++`, `libstdc++` or `msvc-stl`. |
 | `compiler.msvc_runtime` | Windows: `MultiThreadedDLL` (`/MD`) or `MultiThreadedDebugDLL` (`/MDd`). |
 | `build_type` | `Release` or `Debug`. |
-| `components.<name>` | For `llvm`, `libroadrunner-deps`, `roadrunner`, `antimony`, `nlohmann-json` and `json-schema-validator`: `version` (as the installed files report it; `null` for libroadrunner-deps, which states none), `repository`, `ref` (the upstream tag; for a commit after a tag, the name that `git describe --tags` gives it, such as `v13.1-6-g4cb21e5280cb`), `commit` (the submodule's commit), `modified` (whether the submodule differs from the commit this repository records, or has changes in its working tree), `prefix` (the directory that holds it) and `licenses` (its license files in the bundle, [Licenses](#licenses)). `components.llvm.targets` lists LLVM's targets. |
+| `components.<name>` | For `llvm`, `libroadrunner-deps`, `roadrunner`, `antimony`, `nlohmann-json`, `json-schema-validator` and `jsoncons`: `version` (as the installed files report it; `null` for libroadrunner-deps, which states none), `repository`, `ref` (the upstream tag; for a commit after a tag, the name that `git describe --tags` gives it, such as `v13.1-6-g4cb21e5280cb`), `commit` (the submodule's commit), `modified` (whether the submodule differs from the commit this repository records, or has changes in its working tree), `prefix` (the directory that holds it) and `licenses` (its license files in the bundle, [Licenses](#licenses)). `components.llvm.targets` lists LLVM's targets. |
 | `libraries` | Versions of libraries inside libroadrunner-deps: `libsbml`, `sundials`, `poco`, `expat`, `zlib`, `sbmlnetwork`. |
 | `consumer.cmake_prefix_path` | The directories a consumer adds to `CMAKE_PREFIX_PATH`, in this order; `json-schema-validator` is first. |
 | `consumer.llvm_install_prefix` | The directory a consumer passes as `LLVM_INSTALL_PREFIX`. |
@@ -140,16 +147,17 @@ accepted, with the reasons after its version.
 | `PraenoraRuntimeDeps_MANIFEST` | The manifest's path. |
 | `PraenoraRuntimeDeps_PACKAGE_NAME` | The bundle's name. |
 | `PraenoraRuntimeDeps_OS`, `_ARCH`, `_OS_MIN_VERSION`, `_COMPILER_ID`, `_COMPILER_VERSION`, `_COMPILER_LABEL`, `_CXX_STDLIB`, `_MSVC_RUNTIME`, `_BUILD_TYPE` | The labels, as in the manifest. |
-| `PraenoraRuntimeDeps_LLVM_VERSION`, `_LLVM_TARGETS`, `_ROADRUNNER_VERSION`, `_ANTIMONY_VERSION`, `_LIBSBML_VERSION`, `_SUNDIALS_VERSION`, `_SBMLNETWORK_VERSION`, `_JSON_SCHEMA_VALIDATOR_VERSION`, `_NLOHMANN_JSON_VERSION` | Versions of what the bundle holds. |
+| `PraenoraRuntimeDeps_LLVM_VERSION`, `_LLVM_TARGETS`, `_ROADRUNNER_VERSION`, `_ANTIMONY_VERSION`, `_LIBSBML_VERSION`, `_SUNDIALS_VERSION`, `_SBMLNETWORK_VERSION`, `_JSON_SCHEMA_VALIDATOR_VERSION`, `_NLOHMANN_JSON_VERSION`, `_JSONCONS_VERSION` | Versions of what the bundle holds. |
 | `PraenoraRuntimeDeps_PREFIX_PATH` | The absolute directories for `CMAKE_PREFIX_PATH`, in the order of `consumer.cmake_prefix_path`. |
-| `PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX`, `_ROADRUNNER_PREFIX`, `_ANTIMONY_PREFIX`, `_JSON_SCHEMA_VALIDATOR_PREFIX` | The installation directories. |
+| `PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX`, `_ROADRUNNER_PREFIX`, `_ANTIMONY_PREFIX`, `_JSON_SCHEMA_VALIDATOR_PREFIX`, `_JSONCONS_PREFIX` | The installation directories. |
 
 ## Consuming a bundle
 
 ### The Praenora runtime's local presets
 
-The Praenora runtime finds json-schema-validator and nlohmann/json, which every build of it
-needs, and libRoadRunner, LLVM and libAntimony, which its providers need, through
+The Praenora runtime finds nlohmann/json and its JSON Schema validator, json-schema-validator or,
+from the change to it, jsoncons, which every build of it needs, and libRoadRunner, LLVM and
+libAntimony, which its providers need, through
 `CMAKE_PREFIX_PATH` and `LLVM_INSTALL_PREFIX` (see `docs/platforms.md` and
 `docs/developer-guide.md` in the runtime's repository). Its other dependencies (yaml-cpp, spdlog,
 GoogleTest) are not in the bundle and still come from Homebrew or the distribution's packages.
@@ -159,21 +167,23 @@ repository, the hidden presets in the runtime's `CMakeUserPresets.json` list the
 directories as follows; their other cache variables stay as the runtime's documentation gives
 them. `<bundle>/json-schema-validator` comes before `/opt/homebrew`, which holds an nlohmann/json
 of its own, so that the runtime compiles against the nlohmann/json that json-schema-validator was
-compiled against ([Layout](#layout)).
+compiled against ([Layout](#layout)). `<bundle>/jsoncons` follows it; a runtime that validates
+with json-schema-validator does not look for jsoncons, and one that validates with jsoncons asks
+for exactly the version it pins.
 
 ```json
 {
   "name": "dev-local",
   "hidden": true,
   "cacheVariables": {
-    "CMAKE_PREFIX_PATH": "<bundle>/json-schema-validator;/opt/homebrew"
+    "CMAKE_PREFIX_PATH": "<bundle>/json-schema-validator;<bundle>/jsoncons;/opt/homebrew"
   }
 },
 {
   "name": "dev-engines-local",
   "hidden": true,
   "cacheVariables": {
-    "CMAKE_PREFIX_PATH": "<bundle>/json-schema-validator;/opt/homebrew;<bundle>/roadrunner;<bundle>/roadrunner/lib/cmake;<bundle>/roadrunner/lib/cmake/Poco;<bundle>/llvm;<bundle>/antimony",
+    "CMAKE_PREFIX_PATH": "<bundle>/json-schema-validator;<bundle>/jsoncons;/opt/homebrew;<bundle>/roadrunner;<bundle>/roadrunner/lib/cmake;<bundle>/roadrunner/lib/cmake/Poco;<bundle>/llvm;<bundle>/antimony",
     "LLVM_INSTALL_PREFIX": "<bundle>/llvm",
     "PRAENORA_WITH_ROADRUNNER": "ON",
     "PRAENORA_WITH_ANTIMONY": "ON"
@@ -182,16 +192,18 @@ compiled against ([Layout](#layout)).
 ```
 
 The presets for one provider take the corresponding subset after
-`<bundle>/json-schema-validator;/opt/homebrew`: for `dev-roadrunner-local`, the `roadrunner`
-directories, `llvm` and `LLVM_INSTALL_PREFIX`; for `dev-antimony-local`, `<bundle>/roadrunner`,
-`<bundle>/roadrunner/lib/cmake` and `<bundle>/antimony`. On macOS, the runtime's
-`CMAKE_OSX_DEPLOYMENT_TARGET` must be at least the bundle's (`platform.os_min_version`, 14.0 by
-default).
+`<bundle>/json-schema-validator;<bundle>/jsoncons;/opt/homebrew`: for `dev-roadrunner-local`, the
+`roadrunner` directories, `llvm` and `LLVM_INSTALL_PREFIX`; for `dev-antimony-local`,
+`<bundle>/roadrunner`, `<bundle>/roadrunner/lib/cmake` and `<bundle>/antimony`. On macOS, the
+runtime's `CMAKE_OSX_DEPLOYMENT_TARGET` must be at least the bundle's (`platform.os_min_version`,
+14.0 by default).
 
 The runtime's sanitizer builds compile json-schema-validator from its sources instead
 (`PRAENORA_FETCH_JSON_SCHEMA_VALIDATOR`). The submodule `external/json-schema-validator` of a
 clone of this repository is a copy of the commit the runtime pins, which
-`FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON_SCHEMA_VALIDATOR` can name (not yet verified).
+`FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON_SCHEMA_VALIDATOR` can name (not yet verified). jsoncons is
+header-only, so a runtime that validates with jsoncons compiles it with its own flags, and its
+sanitizer builds can use the bundle's jsoncons (not yet verified).
 
 ### From a release
 
@@ -212,8 +224,8 @@ the compiler that built the bundle, or a newer one of the same family. For examp
 - name: Fetch the dependency bundle
   env:
     GH_TOKEN: ${{ github.token }}
-    DEPS_VERSION: 0.1.1
-    DEPS_ARCHIVE: praenora-runtime-deps-0.1.1-linux-x86_64-gcc13-release.tar.xz
+    DEPS_VERSION: 0.2.0
+    DEPS_ARCHIVE: praenora-runtime-deps-0.2.0-linux-x86_64-gcc13-release.tar.xz
     DEPS_SHA256: <the archive's SHA-256>
   run: |
     gh release download "v$DEPS_VERSION" --repo INFLECT-Praenora/praenora-runtime-deps \
@@ -232,7 +244,7 @@ lists the bundle's directories as in
 them (`consumer.cmake_prefix_path` lists the directories of each platform). The runtime's other
 dependencies come from the runner's package manager. A developer can download an archive the same
 way, for example
-`gh release download v0.1.1 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
+`gh release download v0.2.0 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
 instead of building the bundle.
 
 ### Checking a bundle at build time
@@ -242,7 +254,7 @@ A consumer's build can check a bundle's version and labels before it uses the bu
 ```cmake
 # CMAKE_PREFIX_PATH holds <bundle>, or PraenoraRuntimeDeps_DIR names
 # <bundle>/lib/cmake/PraenoraRuntimeDeps.
-find_package(PraenoraRuntimeDeps 0.1 CONFIG REQUIRED)
+find_package(PraenoraRuntimeDeps 0.2 CONFIG REQUIRED)
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 set(LLVM_INSTALL_PREFIX "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}")
 ```
@@ -377,6 +389,7 @@ when one is missing.
 | libAntimony | `LICENSE.txt` | BSD 3-Clause |
 | nlohmann/json | `LICENSE.MIT` | MIT |
 | json-schema-validator | `LICENSE` | MIT |
+| jsoncons | `LICENSE`, `include/jsoncons/nonstd/a5hash.hpp`, `include/jsoncons/utility/detail/grisu3.hpp`, `include/jsoncons_ext/bson/bson_decimal128.hpp`, `include/jsoncons_ext/bson/bson_oid.hpp` | Boost Software License 1.0; the four headers state the licenses of code they include: MIT (a5hash, Grisu3) and Apache License 2.0 (MongoDB's BSON code) |
 
 The third column summarizes what the files say; no license review has been made. Points that
 publishing bundles depends on:

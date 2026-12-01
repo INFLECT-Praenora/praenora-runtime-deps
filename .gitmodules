@@ -22,3 +22,7 @@
 	path = external/json-schema-validator
 	url = https://github.com/pboettch/json-schema-validator.git
 	shallow = true
+[submodule "external/jsoncons"]
+	path = external/jsoncons
+	url = https://github.com/danielaparker/jsoncons.git
+	shallow = true

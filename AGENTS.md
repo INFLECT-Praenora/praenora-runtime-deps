@@ -9,8 +9,9 @@ This repository builds dependencies of the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) from source and packages
 them as a bundle that the runtime's build consumes: LLVM 13, libRoadRunner 2.11 with
 libroadrunner-deps, and libAntimony 3.3, which the runtime's `roadrunner` and `antimony` service
-providers link statically, and json-schema-validator 2.4 with the nlohmann/json 3.12 it is
-compiled against, which every build of the runtime links. The upstream sources are git
+providers link statically, json-schema-validator 2.4 with the nlohmann/json 3.12 it is
+compiled against, which every build of the runtime links, and jsoncons 1.10, the header-only JSON
+Schema validator that replaces json-schema-validator in the runtime. The upstream sources are git
 submodules; this repository holds only the build, the packaging, the checks, the workflow that
 builds and releases the bundles, and the documentation.
 
@@ -23,7 +24,9 @@ every other goal.
 Verified on macOS arm64 with AppleClang 17 (Release): the build, the bundle's checks (`ctest`),
 and a Debug build of the Praenora runtime with both providers against an unpacked copy of the
 archive, with json-schema-validator and nlohmann/json from the bundle, in which all of the
-runtime's tests pass. The Linux and Windows presets are written but
+runtime's tests pass; and a Debug build, with both providers, of a version of the runtime that
+validates with jsoncons, against the bundle directory with jsoncons and nlohmann/json from the
+bundle, in which all of its tests pass. The Linux and Windows presets are written but
 not yet verified. The GitHub Actions workflow (`.github/workflows/build.yml`), which builds the
 bundles for pull requests and drafts releases for automated builds of the Praenora runtime, is
 written but has not run yet (not yet verified); no release has been published.
@@ -64,7 +67,8 @@ tests/                    bundle.manifest (check_manifest.cmake) and bundle.cons
                           (run_consumer.cmake, consumer/: a project that links the bundle)
 external/                 submodules: llvm (sys-bio/llvm-13.x), libroadrunner-deps,
                           roadrunner, antimony (all from github.com/sys-bio), nlohmann-json
-                          (nlohmann/json), json-schema-validator (pboettch/json-schema-validator)
+                          (nlohmann/json), json-schema-validator (pboettch/json-schema-validator),
+                          jsoncons (danielaparker/jsoncons)
 .github/workflows/
   build.yml               builds, checks and archives the bundles; drafts a release on request
 docs/                     building.md (developer guide), outputs.md (layout, names, versions,
@@ -98,9 +102,10 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
 - **Upstream updates.** A submodule commit, its entry in `cmake/PraenoraDepsVersions.cmake`, the
   bundle's version and the documentation change together
   ([docs/building.md](docs/building.md#updating-an-upstream-dependency)). Use the upstream
-  combinations that libRoadRunner's release workflow names, and for json-schema-validator and
-  nlohmann/json the commits that the Praenora runtime pins. The runtime accepts libRoadRunner
-  2.11.x, LLVM 13 and libAntimony 3.3.x only; check its finders before moving past them.
+  combinations that libRoadRunner's release workflow names, and for json-schema-validator,
+  nlohmann/json and jsoncons the commits that the Praenora runtime pins. The runtime accepts
+  libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and exactly the jsoncons version it
+  pins; check its finders before moving past them.
 - **Licenses.** This repository's files are under the MIT license (`LICENSE`). The libraries keep
   their upstream licenses: each component's license files are listed in
   `cmake/PraenoraDepsVersions.cmake` and copied into the bundle's `licenses/`. A new component, or
