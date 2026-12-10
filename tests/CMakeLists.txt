@@ -5,10 +5,11 @@
 #   build's labels and versions, the files that the Praenora runtime's finders look for exist, and
 #   the license files that the manifest lists exist.
 # - bundle.consumer (run_consumer.cmake): a project outside this build finds the bundle through
-#   find_package(PraenoraRuntimeDeps), finds json-schema-validator, nlohmann/json, libRoadRunner
-#   and libAntimony as the runtime does, and runs a program that compares the versions the
-#   libraries report with the bundle's, converts an Antimony model to SBML, simulates it with
-#   libRoadRunner and validates JSON documents against a schema.
+#   find_package(PraenoraRuntimeDeps), finds json-schema-validator, nlohmann/json, jsoncons,
+#   libRoadRunner and libAntimony as the runtime does, and runs a program that compares the
+#   versions the libraries report with the bundle's, converts an Antimony model to SBML, simulates
+#   it with libRoadRunner and validates JSON documents against a schema with json-schema-validator
+#   and against a JSON Schema 2020-12 with jsoncons.
 
 add_test(NAME bundle.manifest
     COMMAND "${CMAKE_COMMAND}"

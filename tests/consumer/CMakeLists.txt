@@ -1,7 +1,8 @@
 # The consumer project of the test bundle.consumer (tests/run_consumer.cmake).
 #
 # It finds the bundle as the Praenora runtime's build can: find_package(PraenoraRuntimeDeps), then
-# json-schema-validator and nlohmann/json by their packages, which must come from the bundle,
+# json-schema-validator, nlohmann/json and jsoncons (exactly the bundle's version, as the runtime
+# requests it) by their packages, which must come from the bundle,
 # libRoadRunner's CMake package and the packages its static library links, and libAntimony and
 # SBMLNetwork by header and library, all through PraenoraRuntimeDeps_PREFIX_PATH, under the names
 # the upstream builds give them on each platform. It links one program against all of them,
@@ -16,15 +17,18 @@ message(STATUS "PraenoraRuntimeDeps ${PraenoraRuntimeDeps_VERSION} at ${Praenora
     "(${PraenoraRuntimeDeps_PACKAGE_NAME})")
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 
-# json-schema-validator and nlohmann/json, from the bundle and of the bundle's versions.
+# json-schema-validator, nlohmann/json and jsoncons, from the bundle and of the bundle's versions.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
-foreach(pair IN ITEMS "nlohmann_json|NLOHMANN_JSON"
-                      "nlohmann_json_schema_validator|JSON_SCHEMA_VALIDATOR")
+find_package(jsoncons ${PraenoraRuntimeDeps_JSONCONS_VERSION} EXACT CONFIG REQUIRED)
+foreach(pair IN ITEMS "nlohmann_json|NLOHMANN_JSON|JSON_SCHEMA_VALIDATOR"
+                      "nlohmann_json_schema_validator|JSON_SCHEMA_VALIDATOR|JSON_SCHEMA_VALIDATOR"
+                      "jsoncons|JSONCONS|JSONCONS")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 package)
     list(GET pair 1 variable)
-    set(prefix "${PraenoraRuntimeDeps_JSON_SCHEMA_VALIDATOR_PREFIX}")
+    list(GET pair 2 prefix_variable)
+    set(prefix "${PraenoraRuntimeDeps_${prefix_variable}_PREFIX}")
     string(FIND "${${package}_DIR}/" "${prefix}/" position)
     if(NOT position EQUAL 0)
         message(FATAL_ERROR "${package} was found at ${${package}_DIR}, not in the bundle "
@@ -100,14 +104,15 @@ target_include_directories(praenora_deps_consumer PRIVATE
     "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}/include")
 target_link_libraries(praenora_deps_consumer PRIVATE
     consumer::antimony roadrunner-static::roadrunner-static
-    nlohmann_json_schema_validator::validator nlohmann_json::nlohmann_json)
+    nlohmann_json_schema_validator::validator nlohmann_json::nlohmann_json jsoncons::jsoncons)
 target_compile_definitions(praenora_deps_consumer PRIVATE
     "EXPECTED_LLVM=\"${PraenoraRuntimeDeps_LLVM_VERSION}\""
     "EXPECTED_ROADRUNNER=\"${PraenoraRuntimeDeps_ROADRUNNER_VERSION}\""
     "EXPECTED_ANTIMONY=\"${PraenoraRuntimeDeps_ANTIMONY_VERSION}\""
     "EXPECTED_LIBSBML=\"${PraenoraRuntimeDeps_LIBSBML_VERSION}\""
     "EXPECTED_SBMLNETWORK=\"${PraenoraRuntimeDeps_SBMLNETWORK_VERSION}\""
-    "EXPECTED_NLOHMANN_JSON=\"${PraenoraRuntimeDeps_NLOHMANN_JSON_VERSION}\"")
+    "EXPECTED_NLOHMANN_JSON=\"${PraenoraRuntimeDeps_NLOHMANN_JSON_VERSION}\""
+    "EXPECTED_JSONCONS=\"${PraenoraRuntimeDeps_JSONCONS_VERSION}\"")
 
 # The version file refuses what the bundle cannot satisfy. Each case overrides variables in a
 # function scope only.
