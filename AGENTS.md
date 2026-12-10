@@ -26,10 +26,13 @@ and a Debug build of the Praenora runtime with both providers against an unpacke
 archive, with json-schema-validator and nlohmann/json from the bundle, in which all of the
 runtime's tests pass; and a Debug build, with both providers, of a version of the runtime that
 validates with jsoncons, against the bundle directory with jsoncons and nlohmann/json from the
-bundle, in which all of its tests pass. The Linux and Windows presets are written but
-not yet verified. The GitHub Actions workflow (`.github/workflows/build.yml`), which builds the
-bundles for pull requests and drafts releases for automated builds of the Praenora runtime, is
-written but has not run yet (not yet verified); no release has been published.
+bundle, in which all of its tests pass. The GitHub Actions workflow
+(`.github/workflows/build.yml`), which builds the bundles for pull requests and drafts releases
+for automated builds of the Praenora runtime, builds and checks (`ctest`) `linux-x64-release`,
+`macos-arm64-release`, `windows-x64-release` and `windows-x64-debug`. Release v0.1.1 holds these
+four bundles; the Praenora runtime's workflow builds the runtime with both providers against them,
+and its tests pass on each platform. The presets `linux-x64-debug` and `macos-arm64-debug` are not
+yet verified.
 
 ## Setup and commands
 

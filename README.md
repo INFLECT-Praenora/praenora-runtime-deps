@@ -49,10 +49,13 @@ build of the Praenora runtime with its roadrunner and antimony providers against
 of the archive, with json-schema-validator and nlohmann/json from the bundle, in which all 1147
 tests of the runtime pass. jsoncons is verified on the same platform with a Debug build, with
 both providers, of a version of the runtime that validates with jsoncons, against the bundle
-directory, with jsoncons and nlohmann/json from the bundle: all 1556 of its tests pass. The Linux
-and Windows presets are written but not yet verified. The
-GitHub Actions workflow that builds the bundles and drafts releases is written but has not run
-yet (not yet verified), and no release has been published.
+directory, with jsoncons and nlohmann/json from the bundle: all 1556 of its tests pass.
+
+The GitHub Actions workflow builds the presets `linux-x64-release` (GCC 13), `macos-arm64-release`
+(AppleClang 21), `windows-x64-release` and `windows-x64-debug` (MSVC, toolset 143), and the
+bundle's checks pass for each. Release v0.1.1 holds these four bundles; the Praenora runtime's
+workflow builds the runtime with both providers against them, and its tests pass on each platform.
+The presets `linux-x64-debug` and `macos-arm64-debug` are not yet verified.
 
 ## Documentation
 

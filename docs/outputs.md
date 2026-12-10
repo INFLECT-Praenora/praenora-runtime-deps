@@ -217,8 +217,10 @@ change of the consumer, reviewed like any other.
 
 A job of the Praenora runtime on GitHub Actions uses the bundle built on its own runner image
 (the runner labels are in [releasing.md](releasing.md#the-workflow)): the runtime must build with
-the compiler that built the bundle, or a newer one of the same family. For example, on Linux
-(not yet verified; the runtime has no such job yet):
+the compiler that built the bundle, or a newer one of the same family. The runtime's workflow
+downloads and checks the archives with `cmake/praenora_fetch_runtime_deps.cmake`, which reads the
+pin in `cmake/PraenoraRuntimeDepsPin.cmake` (both in its repository). A job can also fetch an
+archive with a step such as this one for Linux (not yet verified):
 
 ```yaml
 - name: Fetch the dependency bundle
@@ -317,7 +319,7 @@ by package needs nothing else. The libraries without a package, and expat, need 
   ```
 
 The check `bundle.consumer` finds the bundle this way on every platform
-([building.md](building.md#checking-a-bundle)). It is not yet verified on Windows.
+([building.md](building.md#checking-a-bundle)), and passes on Windows for both presets.
 
 ### Windows compile definitions
 
@@ -355,9 +357,9 @@ endif()
 ```
 
 The check `bundle.consumer` compiles its program this way
-([building.md](building.md#checking-a-bundle)). It is not yet verified on Windows. The Praenora
-runtime's finders (`cmake/PraenoraRoadrunner.cmake` and `cmake/PraenoraAntimony.cmake` in its
-repository) do not set these definitions yet.
+([building.md](building.md#checking-a-bundle)), and passes on Windows for both presets. The
+Praenora runtime's finders (`cmake/PraenoraRoadrunner.cmake` and `cmake/PraenoraAntimony.cmake`
+in its repository) set these definitions too.
 
 ## Licenses
 

@@ -6,8 +6,8 @@ them as a release that automated builds of the
 holds and how it is consumed is in [outputs.md](outputs.md); building one on your own machine is
 in [building.md](building.md).
 
-Not yet verified: the workflow has not run on GitHub yet, and its Linux and Windows builds are the
-first builds of those presets.
+The workflow builds and checks all four bundles below, and it drafted release v0.1.1, which an
+administrator published.
 
 ## The workflow
 
@@ -25,16 +25,16 @@ Its jobs:
    `publish`, it stops the run unless the run is on `main` and the tag `v<version>` does not exist.
 2. **One build job per bundle**, named after its preset:
 
-   | Job | Runner | Compiler (expected) | Archive |
+   | Job | Runner | Compiler | Archive |
    |---|---|---|---|
    | `linux-x64-release` | `ubuntu-24.04` | GCC 13 | `praenora-runtime-deps-<version>-linux-x86_64-gcc13-release.tar.xz` |
-   | `macos-arm64-release` | `macos-26` | AppleClang 17 (Xcode 26) | `praenora-runtime-deps-<version>-macos-arm64-appleclang17-release.tar.xz` |
+   | `macos-arm64-release` | `macos-26` | AppleClang 21 (Xcode 26.6) | `praenora-runtime-deps-<version>-macos-arm64-appleclang21-release.tar.xz` |
    | `windows-x64-release` | `windows-2022` | MSVC of Visual Studio 2022 (toolset 143) | `praenora-runtime-deps-<version>-windows-x86_64-msvc143-release.zip` |
    | `windows-x64-debug` | `windows-2022` | MSVC of Visual Studio 2022 (toolset 143) | `praenora-runtime-deps-<version>-windows-x86_64-msvc143-debug.zip` |
 
-   The compilers are the ones these images are expected to have; the archive names of the first
-   run will show them. Each job turns off Git's line-ending conversion and turns on long paths
-   (Windows), checks out the repository, fetches the submodules with
+   The compilers are those the images had when the workflow built release v0.1.1 and in later
+   runs; the archive names show them. Each job turns off Git's line-ending conversion and turns on
+   long paths (Windows), checks out the repository, fetches the submodules with
    `git submodule update --init --recursive --depth 1`, installs Ninja where it is missing (Linux
    and macOS) or enters the Visual Studio 2022 developer environment for x64, which provides `cl`
    and Ninja (Windows), and runs the commands of [building.md](building.md#presets): configure,
@@ -57,8 +57,9 @@ and a consumer must build with that compiler or a newer one of the same family.
 
 - `ubuntu-24.04` has GCC 13, and is the distribution of libRoadRunner's own Ubuntu 24 archives. A
   bundle built on it needs the C library of Ubuntu 24.04 or a newer one.
-- `macos-26` has AppleClang 17, the compiler the bundle was first verified with. The deployment
-  target (14.0), not the runner's macOS version, decides which macOS versions the bundle supports.
+- `macos-26` has AppleClang 21; the bundle was first verified locally with AppleClang 17. The
+  deployment target (14.0), not the runner's macOS version, decides which macOS versions the
+  bundle supports.
 - `windows-2022` has Visual Studio 2022. Static libraries built with it can be linked by Visual
   Studio 2022 and newer; `windows-2025` has Visual Studio 2026 (toolset 145), whose static
   libraries Visual Studio 2022 cannot link.
@@ -115,7 +116,7 @@ The release procedure relies on these settings:
      ```sh
      gh release download v<version> --repo INFLECT-Praenora/praenora-runtime-deps \
          --pattern '*-macos-arm64-*'
-     shasum -a 256 -c praenora-runtime-deps-<version>-macos-arm64-appleclang17-release.tar.xz.sha256
+     shasum -a 256 -c praenora-runtime-deps-<version>-macos-arm64-appleclang21-release.tar.xz.sha256
      ```
 
    - Unpack it, then build the Praenora runtime with both providers against it and run its tests

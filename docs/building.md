@@ -8,8 +8,9 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 ## Requirements
 
 - CMake 3.24 or newer and Ninja: the build tools of the Praenora runtime.
-- A C and C++ compiler of one toolchain: AppleClang on macOS (AppleClang 17 is verified), GCC or
-  Clang on Linux, MSVC of Visual Studio 2022 on Windows. The Praenora runtime links the bundle's
+- A C and C++ compiler of one toolchain: AppleClang on macOS (AppleClang 17 and 21 are verified),
+  GCC or Clang on Linux (GCC 13 is verified), MSVC of Visual Studio 2022 on Windows (toolset 143
+  is verified). The Praenora runtime links the bundle's
   static libraries, so build the bundle with the compiler that builds the runtime, or an older
   one of the same family.
 - Python 3, which LLVM's configuration requires.
@@ -46,10 +47,10 @@ Each preset builds one configuration for one platform into `build/<preset>` and 
 |---|---|---|---|
 | `macos-arm64-release` | macOS arm64 | Release | Verified |
 | `macos-arm64-debug` | macOS arm64 | Debug | Not yet verified |
-| `linux-x64-release` | Linux x86-64 | Release | Not yet verified |
+| `linux-x64-release` | Linux x86-64 | Release | Verified |
 | `linux-x64-debug` | Linux x86-64 | Debug | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | Release | Not yet verified |
-| `windows-x64-debug` | Windows x86-64 | Debug | Not yet verified |
+| `windows-x64-release` | Windows x86-64 | Release | Verified |
+| `windows-x64-debug` | Windows x86-64 | Debug | Verified |
 
 GitHub Actions builds and checks `linux-x64-release`, `macos-arm64-release`, `windows-x64-release`
 and `windows-x64-debug` for every pull request to `main`, on fixed runner images
@@ -220,11 +221,13 @@ only, and the manifest marks a component whose working tree differs from its rec
 - **macOS.** The bundle needs macOS 14.0 or later by default (`CMAKE_OSX_DEPLOYMENT_TARGET`); the
   Praenora runtime must be configured with the same deployment target or a newer one, or its linker
   warns about every library of the bundle. Building for an older target is not verified.
-- **Linux.** Not yet verified. The bundle uses `lib`, never `lib64`, so its layout is the same on
-  every distribution. The manifest names the distribution the bundle was built on
+- **Linux.** Verified with `linux-x64-release` and GCC 13 on Ubuntu 24.04 (GitHub Actions);
+  `linux-x64-debug` is not yet verified. The bundle uses `lib`, never `lib64`, so its layout is
+  the same on every distribution. The manifest names the distribution the bundle was built on
   (`platform.distribution`); a bundle runs on that distribution's C library version or a newer one.
-- **Windows.** Not yet verified. Run the presets from a Visual Studio 2022 developer command prompt
-  for x64, which provides `cl` and Ninja. The bundle uses the shared C runtime library (`/MD`, or
+- **Windows.** Verified with both presets and Visual Studio 2022 (toolset 143) on GitHub
+  Actions. Run the presets from a Visual Studio 2022 developer command prompt for x64, which
+  provides `cl` and Ninja. The bundle uses the shared C runtime library (`/MD`, or
   `/MDd` for Debug), as the Praenora runtime requires; libRoadRunner installs a `cmake` directory
   there that the manifest lists for consumers. `cl` stops with error C1083 when the path of an
   object file is longer than 259 characters, and the upstream builds write object files up to 186
