@@ -1,12 +1,15 @@
 // The program of the test bundle.consumer. Linked against the bundle's libRoadRunner,
-// libAntimony and json-schema-validator, it
+// libAntimony, json-schema-validator and jsoncons, it
 // 1. compares the versions the libraries report with the bundle's CMake package
 //    (EXPECTED_* definitions),
 // 2. converts an Antimony model of first-order decay to SBML with libAntimony, compiles it with
 //    libRoadRunner (LLVM) and simulates it, and compares the result with the exact solution, and
-// 3. validates a valid and an invalid document against a JSON Schema with json-schema-validator.
+// 3. validates a valid and an invalid document against a JSON Schema with json-schema-validator,
+//    and against a JSON Schema 2020-12 with jsoncons.
 // It prints one line per check and exits with 1 if any check fails.
 #include <antimony_api.h>
+#include <jsoncons/json.hpp>
+#include <jsoncons_ext/jsonschema/jsonschema.hpp>
 #include <llvm/Config/llvm-config.h>
 #include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
@@ -54,6 +57,12 @@ int main() {
                       std::to_string(NLOHMANN_JSON_VERSION_MINOR) + "." +
                       std::to_string(NLOHMANN_JSON_VERSION_PATCH),
                   EXPECTED_NLOHMANN_JSON);
+    // Not JSONCONS_VERSION_STRING: in 1.10.0 it holds the names of the macros, not their values.
+    check_version("jsoncons (headers)",
+                  std::to_string(JSONCONS_VERSION_MAJOR) + "." +
+                      std::to_string(JSONCONS_VERSION_MINOR) + "." +
+                      std::to_string(JSONCONS_VERSION_PATCH),
+                  EXPECTED_JSONCONS);
 
     const char* model =
         "model decay\n"
@@ -97,6 +106,24 @@ int main() {
         check(refused, "json-schema-validator refuses an invalid document");
     } catch (const std::exception& error) {
         check(false, std::string("json-schema-validator validates: ") + error.what());
+    }
+
+    // The invalid document violates unevaluatedProperties only, a keyword of 2020-12 that
+    // draft-07 does not have.
+    try {
+        const auto schema = jsoncons::jsonschema::make_json_schema(jsoncons::json::parse(R"({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {"n": {"type": "integer"}},
+            "required": ["n"],
+            "unevaluatedProperties": false
+        })"));
+        check(schema.is_valid(jsoncons::json::parse(R"({"n": 1})")),
+              "jsoncons accepts a valid document (2020-12)");
+        check(!schema.is_valid(jsoncons::json::parse(R"({"n": 1, "m": 2})")),
+              "jsoncons refuses an invalid document (2020-12, unevaluatedProperties)");
+    } catch (const std::exception& error) {
+        check(false, std::string("jsoncons validates: ") + error.what());
     }
     return failures == 0 ? 0 : 1;
 }

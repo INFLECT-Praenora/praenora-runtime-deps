@@ -22,7 +22,7 @@ include_guard(GLOBAL)
 set(PRAENORA_DEPS_MANIFEST_VERSION 1)
 
 set(PRAENORA_DEPS_COMPONENTS llvm libroadrunner-deps roadrunner antimony nlohmann-json
-    json-schema-validator)
+    json-schema-validator jsoncons)
 
 # The length of the longest path of an object file that the upstream builds write below the work
 # directory (build/<preset>/work), counted with the extension .obj. It is SUNDIALS'
@@ -88,3 +88,18 @@ set(PRAENORA_DEPS_json-schema-validator_REPOSITORY
 set(PRAENORA_DEPS_json-schema-validator_REF "2.4.1")
 set(PRAENORA_DEPS_json-schema-validator_VERSION "2.4.1")
 set(PRAENORA_DEPS_json-schema-validator_LICENSES LICENSE)
+
+# jsoncons: header-only, the JSON Schema validator (draft-07 and 2020-12) that replaces
+# json-schema-validator in the Praenora runtime. The runtime pins the same commit for the
+# dependencies it can fetch (cmake/PraenoraDependencies.cmake in its repository) and requires
+# exactly this version; keep them equal. Its LICENSE covers jsoncons' own code; four headers carry
+# the license texts of code they include: MIT (a5hash, Grisu3) and Apache 2.0 (MongoDB's BSON code).
+set(PRAENORA_DEPS_jsoncons_REPOSITORY "https://github.com/danielaparker/jsoncons")
+set(PRAENORA_DEPS_jsoncons_REF "v1.10.0")
+set(PRAENORA_DEPS_jsoncons_VERSION "1.10.0")
+set(PRAENORA_DEPS_jsoncons_LICENSES
+    LICENSE
+    include/jsoncons/nonstd/a5hash.hpp
+    include/jsoncons/utility/detail/grisu3.hpp
+    include/jsoncons_ext/bson/bson_decimal128.hpp
+    include/jsoncons_ext/bson/bson_oid.hpp)

@@ -81,7 +81,7 @@ _json(value compiler label)
 check_equal("compiler.label" "${value}" "${COMPILER_LABEL}")
 _json(value build_type)
 check_equal("build_type" "${value}" "${BUILD_TYPE}")
-foreach(component IN ITEMS llvm roadrunner antimony nlohmann-json json-schema-validator)
+foreach(component IN ITEMS llvm roadrunner antimony nlohmann-json json-schema-validator jsoncons)
     _json(value components ${component} version)
     if(value MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
         _report(TRUE "components.${component}.version is a version (${value})")
@@ -149,7 +149,10 @@ foreach(file IN ITEMS
         "json-schema-validator/share/cmake/nlohmann_json/nlohmann_jsonConfig.cmake"
         "json-schema-validator/lib/cmake/nlohmann_json_schema_validator/\
 nlohmann_json_schema_validatorConfig.cmake"
-        "json-schema-validator/lib/${static_prefix}nlohmann_json_schema_validator${static_suffix}")
+        "json-schema-validator/lib/${static_prefix}nlohmann_json_schema_validator${static_suffix}"
+        "jsoncons/include/jsoncons/json.hpp"
+        "jsoncons/include/jsoncons_ext/jsonschema/jsonschema.hpp"
+        "jsoncons/share/cmake/jsoncons/jsonconsConfig.cmake")
     check_exists("${file}")
 endforeach()
 
@@ -170,7 +173,7 @@ macro(check_licenses what)
 endmacro()
 check_licenses("source.licenses" source licenses)
 foreach(component IN ITEMS llvm libroadrunner-deps roadrunner antimony nlohmann-json
-                           json-schema-validator)
+                           json-schema-validator jsoncons)
     check_licenses("components.${component}.licenses" components ${component} licenses)
 endforeach()
 

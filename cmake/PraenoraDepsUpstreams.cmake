@@ -1,7 +1,8 @@
 # The upstream builds, as external projects built from the submodules under external/.
 #
 # Order: LLVM and libroadrunner-deps first, then libRoadRunner (which needs both) and libAntimony
-# (which needs libroadrunner-deps); nlohmann/json, then json-schema-validator (which needs it).
+# (which needs libroadrunner-deps); nlohmann/json, then json-schema-validator (which needs it);
+# jsoncons, which needs none of them.
 # Each project installs into a directory of the bundle during the build; the bundle is
 # CMAKE_INSTALL_PREFIX:
 #
@@ -10,6 +11,7 @@
 #                                    SUNDIALS, POCO, SBMLNetwork, expat, zlib and the others)
 #   <bundle>/antimony                libAntimony
 #   <bundle>/json-schema-validator   json-schema-validator and nlohmann/json
+#   <bundle>/jsoncons                jsoncons
 #
 # libroadrunner-deps itself installs into the build tree (work/libroadrunner-deps/install):
 # libRoadRunner's installation copies it, and libAntimony is built against it.
@@ -43,7 +45,8 @@ foreach(_praenora_deps_marker IN ITEMS
         "roadrunner/CMakeLists.txt"
         "antimony/CMakeLists.txt"
         "nlohmann-json/CMakeLists.txt"
-        "json-schema-validator/CMakeLists.txt")
+        "json-schema-validator/CMakeLists.txt"
+        "jsoncons/CMakeLists.txt")
     if(NOT EXISTS "${PROJECT_SOURCE_DIR}/external/${_praenora_deps_marker}")
         message(FATAL_ERROR "external/${_praenora_deps_marker} is missing: the submodules are not "
             "checked out. Run\n  git submodule update --init --recursive --depth 1\nin "
@@ -189,3 +192,9 @@ _praenora_deps_add_upstream(json-schema-validator "${PRAENORA_DEPS_JSON_PREFIX}"
         "-DJSON_VALIDATOR_BUILD_TESTS:BOOL=OFF"
         "-DJSON_VALIDATOR_BUILD_EXAMPLES:BOOL=OFF"
         "-DJSON_VALIDATOR_SHARED_LIBS:BOOL=OFF")
+
+# jsoncons: header-only; its defaults, without its tests. It installs its headers and its CMake
+# package (share/cmake/jsoncons) into a directory of its own: it does not use nlohmann/json.
+_praenora_deps_add_upstream(jsoncons "${CMAKE_INSTALL_PREFIX}/jsoncons"
+    ARGS
+        "-DJSONCONS_BUILD_TESTS:BOOL=OFF")
