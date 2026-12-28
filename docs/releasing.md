@@ -54,7 +54,8 @@ Its jobs:
 TensorStore's build needs Python 3.11 or newer, and MSVC 19.42 (Visual Studio 2022 version 17.12)
 or later on Windows ([building.md](building.md#requirements)). The jobs use what the images have;
 configuration prints the interpreter and stops when it or the compiler is too old. A run of the
-workflow with TensorStore is not yet verified.
+workflow in which the Windows jobs pass with TensorStore is not yet verified
+([building.md](building.md#platform-notes)).
 
 The runner labels name fixed image versions, not `ubuntu-latest`, `macos-latest` or
 `windows-latest`, which GitHub moves to newer images: the compiler of the image names the bundle,

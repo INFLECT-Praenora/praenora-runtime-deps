@@ -219,6 +219,8 @@ void check_transactions(const fs::path& path) {
         check(!(*bound | ts::no_transaction).ok(),
               "transaction: an array does not leave it before it ends");
         transaction.Abort();
+        // The abort ends when the last operation in the transaction does; the future is then ready.
+        check(absl::IsCancelled(transaction.future().status()), "transaction: it is aborted");
         check_ended(*bound, "the abort");
         check(!fs::exists(chunk), "transaction: nothing is on disk after an abort");
     }

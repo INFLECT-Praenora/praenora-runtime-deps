@@ -68,17 +68,20 @@ both providers, of a version of the runtime that validates with jsoncons, agains
 directory, with jsoncons and nlohmann/json from the bundle: all 1556 of its tests pass.
 
 The GitHub Actions workflow builds the presets `linux-x64-release` (GCC 13), `macos-arm64-release`
-(AppleClang 21), `windows-x64-release` and `windows-x64-debug` (MSVC, toolset 143), and the
-bundle's checks pass for each. Release v0.1.1 holds these four bundles; the Praenora runtime's
-workflow builds the runtime with both providers against them, and its tests pass on each platform.
+(AppleClang 21), `windows-x64-release` and `windows-x64-debug` (MSVC, toolset 143). The checks of
+the bundle without TensorStore pass for each. Release v0.1.1 holds these four bundles; the Praenora
+runtime's workflow builds the runtime with both providers against them, and its tests pass on each
+platform.
 The presets `linux-x64-debug` and `macos-arm64-debug` are not yet verified.
 
-The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`)
-only: the build, the bundle's checks, which write and read zarr v3 arrays, and a Debug build of the
+The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`):
+the build, the bundle's checks, which write and read zarr v3 arrays, and a Debug build of the
 Praenora runtime with both providers against an unpacked copy of the archive. Of the runtime's 1886
 tests, none fails and 20 are skipped, the same as against the bundle without TensorStore. The
-runtime does not use TensorStore yet. TensorStore on macOS, on Windows and in the GitHub Actions
-workflow is not yet verified.
+runtime does not use TensorStore yet. In the GitHub Actions workflow, the build and the bundle's
+checks pass for `linux-x64-release` and `macos-arm64-release`. The Windows bundles with TensorStore
+build there, but their checks are not yet verified
+([docs/building.md](docs/building.md#platform-notes)).
 
 ## Documentation
 

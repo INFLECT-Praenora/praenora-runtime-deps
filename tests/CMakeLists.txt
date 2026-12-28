@@ -38,4 +38,7 @@ add_test(NAME bundle.consumer
         "-DOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
 
-set_tests_properties(bundle.manifest bundle.consumer PROPERTIES LABELS bundle)
+# A test that hangs, with every process it started, is ended after 15 minutes; CTest has no time
+# limit by default. In the GitHub Actions workflow, bundle.manifest takes up to 150 seconds
+# (windows-x64-debug).
+set_tests_properties(bundle.manifest bundle.consumer PROPERTIES LABELS bundle TIMEOUT 900)

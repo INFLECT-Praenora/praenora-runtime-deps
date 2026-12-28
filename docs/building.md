@@ -54,8 +54,8 @@ Each preset builds one configuration for one platform into `build/<preset>` and 
 | `macos-arm64-debug` | macOS arm64 | Debug | Not yet verified |
 | `linux-x64-release` | Linux x86-64 | Release | Verified |
 | `linux-x64-debug` | Linux x86-64 | Debug | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | Release | Verified |
-| `windows-x64-debug` | Windows x86-64 | Debug | Verified |
+| `windows-x64-release` | Windows x86-64 | Release | Verified without TensorStore |
+| `windows-x64-debug` | Windows x86-64 | Debug | Verified without TensorStore |
 
 GitHub Actions builds and checks `linux-x64-release`, `macos-arm64-release`, `windows-x64-release`
 and `windows-x64-debug` for every pull request to `main`, on fixed runner images
@@ -222,7 +222,9 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   repository and for every component and that they exist, that it names `tensorstore` as the
   directory of each of TensorStore's dependencies, and that no CMake file of the bundle names a
   path in the build tree. It also fails when the bundle has a file of Python, a CMake file that
-  finds Python, or a library or program that uses functions of CPython.
+  finds Python, or a library or program that uses functions of CPython. One file with `python` in
+  its name is allowed, which libRoadRunner installs on Windows and nothing uses: the script of an
+  Inno Setup installer, `libRoadRunner-python-2.7-win32-full-setup.iss`.
 - `bundle.consumer` configures and builds [`tests/consumer`](../tests/consumer), a project that
   finds the bundle through `find_package(PraenoraRuntimeDeps)` with the bundle as its only prefix,
   finds json-schema-validator, nlohmann/json and jsoncons (and checks that they come from the
@@ -252,6 +254,16 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   reading and an atomic transaction that writes to an array are refused with an error. On Linux and
   macOS, a third program does the same with assertions compiled in (without `NDEBUG`), as in a
   Debug build of the runtime.
+
+  In a Debug build on Windows, a failed assertion of the C or C++ runtime library, a failed check of
+  its debug heap or of `/RTC1`, and `abort()` show a dialog by default, and the program waits for an
+  answer. Once `main` has started, the programs of the test print the message and end instead
+  ([`unattended.cpp`](../tests/consumer/unattended.cpp); not yet verified). So that this includes
+  the initialization of the DLL that links TensorStore, the second program loads it only when it
+  calls it (`/DELAYLOAD`).
+
+CTest ends a test that takes longer than 15 minutes, and then prints the test's output, whose last
+step is the one that did not end.
 
 The final check is a build of the Praenora runtime with its `roadrunner` and `antimony`
 providers against the bundle, and its tests ([outputs.md](outputs.md#consuming-a-bundle)).
@@ -313,8 +325,11 @@ working tree differs from its recorded commit (`modified`).
 
 ## Platform notes
 
-- **TensorStore** is verified with `linux-x64-release` and GCC 13 on Ubuntu 24.04, built locally.
-  Its build and its checks are not yet verified on macOS, on Windows and on GitHub Actions.
+- **TensorStore** is verified with `linux-x64-release` (GCC 13 on Ubuntu 24.04), built locally and
+  on GitHub Actions, and with `macos-arm64-release` on GitHub Actions. On Windows, both presets
+  build on GitHub Actions, but no run has passed all checks yet. In the run of 2026-12-28,
+  `bundle.consumer` passed with `windows-x64-release`, before its program loaded the DLL on demand,
+  and did not end with `windows-x64-debug`. The cause is not yet known.
 - **Symbolic links.** On Linux and macOS, the paths of the checkout and of the build tree must not
   contain a symbolic link, because the generator of TensorStore's build files fails with one.
   Configuration then stops and names the real path; run the commands there (`cd "$(pwd -P)"`).
@@ -325,14 +340,15 @@ working tree differs from its recorded commit (`modified`).
   `linux-x64-debug` is not yet verified. The bundle uses `lib`, never `lib64`, so its layout is
   the same on every distribution. The manifest names the distribution the bundle was built on
   (`platform.distribution`); a bundle runs on that distribution's C library version or a newer one.
-- **Windows.** Verified with both presets and Visual Studio 2022 (toolset 143) on GitHub
-  Actions. Run the presets from a Visual Studio 2022 developer command prompt for x64, which
-  provides `cl` and Ninja. The bundle uses the shared C runtime library (`/MD`, or
-  `/MDd` for Debug), as the Praenora runtime requires; libRoadRunner installs a `cmake` directory
-  there that the manifest lists for consumers. `cl` stops with error C1083 when the path of an
-  object file is longer than 259 characters, and the upstream builds write object files up to 186
-  characters below the work directory `build/<preset>/work` (`PRAENORA_DEPS_LONGEST_OBJECT_PATH`
-  in [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake); the longest is a
+- **Windows.** The bundle without TensorStore is verified with both presets and Visual Studio 2022
+  (toolset 143) on GitHub Actions. Run the presets from a Visual Studio 2022 developer command
+  prompt for x64, which provides `cl` and Ninja. The bundle uses the shared C runtime library
+  (`/MD`, or `/MDd` for Debug), as the Praenora runtime requires; libRoadRunner installs a `cmake`
+  directory there that the manifest lists for consumers. `cl` stops with error C1083 when the path
+  of an object file is longer than 259 characters, and the upstream builds write object files up to
+  186 characters below the work directory `build/<preset>/work`
+  (`PRAENORA_DEPS_LONGEST_OBJECT_PATH` in
+  [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake); the longest is a
   SUNDIALS object file in libroadrunner-deps). The path of the checkout must therefore be at most
   41 characters long, such as `C:\src\praenora-runtime-deps`; configuration stops with a message
   when the build tree's path is too long. For a checkout with a longer path, map a drive letter
@@ -340,6 +356,6 @@ working tree differs from its recorded commit (`modified`).
   command of the presets in `P:\praenora-runtime-deps`, as the workflow does
   ([releasing.md](releasing.md#the-workflow)). The build tree records the path it was configured
   from, so do not mix the two paths.
-  For TensorStore (not yet verified on Windows): its zlib is compiled for processors with AVX, and
-  the static libraries of `windows-x64-debug` hold their debugging information (`/Z7`), which
-  makes them larger.
+  For TensorStore, according to its build files (not yet verified): its zlib is compiled for
+  processors with AVX, and the static libraries of `windows-x64-debug` hold their debugging
+  information (`/Z7`), which makes them larger.

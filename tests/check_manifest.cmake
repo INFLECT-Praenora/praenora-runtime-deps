@@ -11,9 +11,12 @@
 # build tree is gone or the bundle is moved, and that the bundle neither holds nor needs Python.
 # Prints each check; fails at the end if any failed.
 #
-# One upstream exception is allowed: libroadrunner-deps' package files for libSBML, NuML and
-# libSEDML append the directory of their find modules at build time to CMAKE_MODULE_PATH, as in
-# libRoadRunner's release binaries. Where that directory does not exist, the line has no effect.
+# Two upstream exceptions are allowed:
+# - libroadrunner-deps' package files for libSBML, NuML and libSEDML append the directory of their
+#   find modules at build time to CMAKE_MODULE_PATH, as in libRoadRunner's release binaries. Where
+#   that directory does not exist, the line has no effect.
+# - On Windows, libRoadRunner installs the scripts of its Inno Setup installers. The name of one of
+#   them holds "python"; it is not a file of Python, and nothing in the bundle uses it.
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -231,6 +234,8 @@ endmacro()
 file(GLOB_RECURSE python_files LIST_DIRECTORIES true RELATIVE "${BUNDLE}" "${BUNDLE}/*")
 list(FILTER python_files INCLUDE REGEX
     "(\\.py[cdiw]?|\\.whl|(^|/)(__pycache__|site-packages|[^/]*[Pp][Yy][Tt][Hh][Oo][Nn][^/]*))$")
+list(REMOVE_ITEM python_files
+    "roadrunner/installer/windows/libRoadRunner-python-2.7-win32-full-setup.iss")
 check_none("the bundle holds no file of Python" python_files)
 
 set(finding_python "")

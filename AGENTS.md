@@ -35,11 +35,12 @@ four bundles; the Praenora runtime's workflow builds the runtime with both provi
 and its tests pass on each platform. The presets `linux-x64-debug` and `macos-arm64-debug` are not
 yet verified.
 
-The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`)
-only: the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
+The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`):
+the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
 against an unpacked copy of the archive, in which none of the runtime's tests fails. The runtime
-does not use TensorStore yet. TensorStore on macOS, on Windows and in the GitHub Actions workflow
-is not yet verified.
+does not use TensorStore yet. In the GitHub Actions workflow, the build and the bundle's checks pass
+for `linux-x64-release` and `macos-arm64-release`. The Windows bundles with TensorStore build there,
+but their checks are not yet verified ([docs/building.md](docs/building.md#platform-notes)).
 
 ## Setup and commands
 

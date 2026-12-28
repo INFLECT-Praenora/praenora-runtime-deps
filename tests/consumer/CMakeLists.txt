@@ -104,7 +104,7 @@ if(WIN32)
         INTERFACE_COMPILE_DEFINITIONS LIB_EXPORTS)
 endif()
 
-add_executable(praenora_deps_consumer consumer.cpp)
+add_executable(praenora_deps_consumer consumer.cpp unattended.cpp)
 target_compile_features(praenora_deps_consumer PRIVATE cxx_std_17)
 target_include_directories(praenora_deps_consumer PRIVATE
     "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}/include")
@@ -141,8 +141,14 @@ function(praenora_deps_add_zarr_consumer name)
             "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/zarr.map"
             "LINKER:-z,defs")
     endif()
-    add_executable(${name} zarr_main.cpp)
+    add_executable(${name} zarr_main.cpp unattended.cpp)
     target_link_libraries(${name} PRIVATE ${name}_library)
+    # The DLL is loaded when check_zarr is called, not before main, so that unattended.cpp also
+    # applies to its initialization.
+    if(WIN32)
+        target_link_libraries(${name} PRIVATE delayimp)
+        target_link_options(${name} PRIVATE "/DELAYLOAD:$<TARGET_FILE_NAME:${name}_library>")
+    endif()
 endfunction()
 
 praenora_deps_add_zarr_consumer(praenora_deps_zarr_consumer)

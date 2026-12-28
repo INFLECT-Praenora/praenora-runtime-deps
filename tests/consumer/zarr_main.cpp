@@ -3,6 +3,8 @@
 // It exits with 1 if any check fails.
 #include <cstdio>
 
+#include "unattended.h"
+
 #if defined(_WIN32)
 extern "C" __declspec(dllimport) int check_zarr(const char* directory);
 #else
@@ -10,6 +12,7 @@ extern "C" int check_zarr(const char* directory);
 #endif
 
 int main(int argc, char** argv) {
+    run_unattended();
     if (argc != 2) {
         std::fprintf(stderr, "usage: %s <directory>\n", argv[0]);
         return 2;

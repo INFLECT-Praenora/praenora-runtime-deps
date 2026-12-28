@@ -5,7 +5,9 @@
 #
 # Configures and builds the consumer project (tests/consumer) in a fresh directory, with the
 # bundle as its only CMAKE_PREFIX_PATH entry, then runs its programs. Those that write zarr arrays
-# get an empty directory each. Each step's command and output are printed.
+# get an empty directory each. Each step's command and output are printed as they are produced, not
+# after the step, so that they are known when a step hangs and CTest ends the test. The steps have
+# no time limit of their own: execute_process(TIMEOUT) leaves the program running (CMake 3.31).
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -48,11 +50,7 @@ foreach(step IN ITEMS configure build ${programs})
     endif()
     list(JOIN command " " shown)
     message(STATUS "${step}: ${shown}")
-    execute_process(COMMAND ${command}
-        RESULT_VARIABLE result
-        OUTPUT_VARIABLE output
-        ERROR_VARIABLE output)
-    message("${output}")
+    execute_process(COMMAND ${command} RESULT_VARIABLE result)
     if(NOT result EQUAL 0)
         message(FATAL_ERROR "FAILED: ${step} (${result})")
     endif()
