@@ -1,13 +1,17 @@
 # The consumer project of the test bundle.consumer (tests/run_consumer.cmake).
 #
 # It finds the bundle as the Praenora runtime's build can: find_package(PraenoraRuntimeDeps), then
-# json-schema-validator, nlohmann/json and jsoncons (exactly the bundle's version, as the runtime
-# requests it) by their packages, which must come from the bundle,
+# json-schema-validator, nlohmann/json, jsoncons (exactly the bundle's version, as the runtime
+# requests it) and TensorStore (likewise) by their packages, which must come from the bundle,
 # libRoadRunner's CMake package and the packages its static library links, and libAntimony and
 # SBMLNetwork by header and library, all through PraenoraRuntimeDeps_PREFIX_PATH, under the names
 # the upstream builds give them on each platform. It links one program against all of them,
 # compiled on Windows with the definitions that libSBML's and libAntimony's headers need for a
 # static link, and checks that the bundle's CMake package refuses requests it cannot satisfy.
+#
+# TensorStore is linked into a shared library of its own (zarr.cpp) that a second program loads, as
+# the runtime's service providers link their engines. It is not in the first program because
+# libroadrunner-deps holds another zlib.
 
 cmake_minimum_required(VERSION 3.24)
 project(praenora_deps_consumer LANGUAGES C CXX)
@@ -17,13 +21,15 @@ message(STATUS "PraenoraRuntimeDeps ${PraenoraRuntimeDeps_VERSION} at ${Praenora
     "(${PraenoraRuntimeDeps_PACKAGE_NAME})")
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 
-# json-schema-validator, nlohmann/json and jsoncons, from the bundle and of the bundle's versions.
+# json-schema-validator, nlohmann/json, jsoncons and TensorStore, from the bundle and of the
+# bundle's versions.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
 find_package(jsoncons ${PraenoraRuntimeDeps_JSONCONS_VERSION} EXACT CONFIG REQUIRED)
+find_package(tensorstore ${PraenoraRuntimeDeps_TENSORSTORE_VERSION} EXACT CONFIG REQUIRED)
 foreach(pair IN ITEMS "nlohmann_json|NLOHMANN_JSON|JSON_SCHEMA_VALIDATOR"
                       "nlohmann_json_schema_validator|JSON_SCHEMA_VALIDATOR|JSON_SCHEMA_VALIDATOR"
-                      "jsoncons|JSONCONS|JSONCONS")
+                      "jsoncons|JSONCONS|JSONCONS" "tensorstore|TENSORSTORE|TENSORSTORE")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 package)
     list(GET pair 1 variable)
@@ -113,6 +119,39 @@ target_compile_definitions(praenora_deps_consumer PRIVATE
     "EXPECTED_SBMLNETWORK=\"${PraenoraRuntimeDeps_SBMLNETWORK_VERSION}\""
     "EXPECTED_NLOHMANN_JSON=\"${PraenoraRuntimeDeps_NLOHMANN_JSON_VERSION}\""
     "EXPECTED_JSONCONS=\"${PraenoraRuntimeDeps_JSONCONS_VERSION}\"")
+
+# praenora_deps_add_zarr_consumer(<name>): the program <name> and the shared library <name>_library
+# that links TensorStore. The language settings are the runtime's; tensorstore::all_drivers raises
+# the standard to C++20, which TensorStore's headers need.
+function(praenora_deps_add_zarr_consumer name)
+    add_library(${name}_library SHARED zarr.cpp)
+    set_target_properties(${name}_library PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON)
+    target_link_libraries(${name}_library PRIVATE tensorstore::all_drivers)
+    # The visibility settings do not apply to the code of the static libraries. As in the runtime's
+    # providers, an export list keeps their symbols inside the library.
+    if(APPLE)
+        target_link_options(${name}_library PRIVATE "LINKER:-exported_symbol,_check_zarr")
+    elseif(NOT WIN32)
+        target_link_options(${name}_library PRIVATE
+            "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/zarr.map"
+            "LINKER:-z,defs")
+    endif()
+    add_executable(${name} zarr_main.cpp)
+    target_link_libraries(${name} PRIVATE ${name}_library)
+endfunction()
+
+praenora_deps_add_zarr_consumer(praenora_deps_zarr_consumer)
+# On Linux and macOS, Debug builds of the runtime link the Release bundle, so the same sources must
+# also work when they are compiled with assertions, which change some of Abseil's inline functions.
+if(NOT WIN32)
+    praenora_deps_add_zarr_consumer(praenora_deps_zarr_consumer_assertions)
+    target_compile_options(praenora_deps_zarr_consumer_assertions_library PRIVATE -UNDEBUG -O0)
+endif()
 
 # The version file refuses what the bundle cannot satisfy. Each case overrides variables in a
 # function scope only.

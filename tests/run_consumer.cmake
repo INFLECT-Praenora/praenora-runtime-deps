@@ -4,8 +4,8 @@
 #                        -P run_consumer.cmake
 #
 # Configures and builds the consumer project (tests/consumer) in a fresh directory, with the
-# bundle as its only CMAKE_PREFIX_PATH entry, then runs its program. Each step's command and output
-# are printed.
+# bundle as its only CMAKE_PREFIX_PATH entry, then runs its programs. Those that write zarr arrays
+# get an empty directory each. Each step's command and output are printed.
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -26,19 +26,25 @@ if(OSX_DEPLOYMENT_TARGET)
     list(APPEND configure "-DCMAKE_OSX_DEPLOYMENT_TARGET=${OSX_DEPLOYMENT_TARGET}")
 endif()
 
+set(programs praenora_deps_consumer praenora_deps_zarr_consumer)
 if(CMAKE_HOST_WIN32)
-    set(program "${WORK_DIR}/praenora_deps_consumer.exe")
+    set(exe ".exe")
 else()
-    set(program "${WORK_DIR}/praenora_deps_consumer")
+    set(exe "")
+    list(APPEND programs praenora_deps_zarr_consumer_assertions)
 endif()
 
-foreach(step IN ITEMS configure build run)
+foreach(step IN ITEMS configure build ${programs})
     if(step STREQUAL "build")
         set(command "${CMAKE_COMMAND}" --build "${WORK_DIR}")
-    elseif(step STREQUAL "run")
-        set(command "${program}")
-    else()
+    elseif(step STREQUAL "configure")
         set(command ${configure})
+    else()
+        set(command "${WORK_DIR}/${step}${exe}")
+        if(step MATCHES "_zarr_")
+            file(MAKE_DIRECTORY "${WORK_DIR}/data/${step}")
+            list(APPEND command "${WORK_DIR}/data/${step}")
+        endif()
     endif()
     list(JOIN command " " shown)
     message(STATUS "${step}: ${shown}")

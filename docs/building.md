@@ -10,13 +10,16 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 - CMake 3.24 or newer and Ninja: the build tools of the Praenora runtime.
 - A C and C++ compiler of one toolchain: AppleClang on macOS (AppleClang 17 and 21 are verified),
   GCC or Clang on Linux (GCC 13 is verified), MSVC of Visual Studio 2022 on Windows (toolset 143
-  is verified). The Praenora runtime links the bundle's
-  static libraries, so build the bundle with the compiler that builds the runtime, or an older
-  one of the same family.
-- Python 3, which LLVM's configuration requires.
+  is verified). TensorStore needs GCC 12, Clang 16, AppleClang 15 or MSVC 19.42 (Visual Studio
+  2022 version 17.12) or later; configuration stops with an older one. The Praenora runtime links
+  the bundle's static libraries, so build the bundle with the compiler that builds the runtime, or
+  an older one of the same family.
+- Python 3.11 or newer. TensorStore's build files are generated with it, and LLVM's configuration
+  requires Python 3. Configuration prints the interpreter it found; `Python3_EXECUTABLE` names
+  another one.
 - Git, to fetch the submodules and to record their commits in the manifest.
-- Disk space, measured for a macOS arm64 Release build: 2.1 GB for the sources (fetched without
-  history), 0.7 GB for the build tree, 0.4 GB for the bundle and 64 MB for its archive.
+- Disk space, measured for a Linux x86-64 Release build: 2.7 GB for the sources (fetched without
+  history), 2.1 GB for the build tree, 0.6 GB for the bundle and 103 MB for its archive.
 
 Nothing else is needed: every library of the bundle is built from the submodules. The build itself
 never uses the network.
@@ -70,8 +73,9 @@ cmake --build --preset macos-arm64-release --target package
 
 The build runs the upstream builds one after another, each with the full parallelism of its own
 Ninja build, and prints their output as they run. A Release build on a 10-core Apple silicon
-machine took 12 minutes. Building again checks each upstream build for changes; a second build
-without changes took 22 seconds, and the archive 45 seconds.
+machine took 12 minutes before the bundle held TensorStore, whose build took 2 minutes on 16 cores
+(Linux x86-64). Building again checks each upstream build for changes; a second build without
+changes took 22 seconds on the first machine and 47 seconds on the second.
 
 Settings of one machine, such as a compiler launcher, go into a `CMakeUserPresets.json` (ignored by
 git) whose presets inherit the presets above.
@@ -124,9 +128,12 @@ name only the files that changed.
 7. **jsoncons** (`external/jsoncons`), header-only, installs its headers and its CMake package
    into `<bundle>/jsoncons` with its defaults and without its tests. It does not use
    nlohmann/json.
-8. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
+8. **TensorStore** (`external/tensorstore`) is built with the sources of nine other submodules,
+   against the nlohmann/json above, and installs into `<bundle>/tensorstore`
+   ([TensorStore](#tensorstore)).
+9. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
    reads the versions the installed files report and stops when one of LLVM, libRoadRunner,
-   libAntimony, nlohmann/json, json-schema-validator and jsoncons differs from
+   libAntimony, nlohmann/json, json-schema-validator, jsoncons and TensorStore differs from
    [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), or when an object
    file path below `build/<preset>/work` is longer than `PRAENORA_DEPS_LONGEST_OBJECT_PATH` there
    (on Windows, configuration checks the build tree's path with that length,
@@ -139,6 +146,61 @@ name only the files that changed.
 The target `package` builds everything, then archives the bundle with CPack
 ([`cmake/PraenoraDepsPackage.cmake`](../cmake/PraenoraDepsPackage.cmake)).
 
+### TensorStore
+
+TensorStore is built with Bazel upstream. Its CMake build is generated from the Bazel files by a
+Python program in its sources (`tools/cmake/bazel_to_cmake`) each time the build is configured. By
+default it builds every driver, downloads about 40 dependencies and has no installation rules;
+TensorStore's own GitHub Actions workflow does not build it with CMake. The files in
+[`cmake/tensorstore`](../cmake/tensorstore) adapt it without a change to the submodule:
+
+- **`bazel_to_cmake.cmake`** takes the place of the TensorStore module of the same name, because
+  the build passes this directory as `CMAKE_MODULE_PATH` and CMake searches it first. It includes
+  TensorStore's module and runs its generator for the selected targets only.
+- **`PraenoraDepsTensorstoreRules.cmake`** adjusts the generated files, supplies the sources of
+  the dependencies and includes the generated files. The adjustments remove what the selected
+  targets do not use but the generated files ask for: protobuf definitions, the program `patch`,
+  Abseil's test helpers (which need GoogleTest) and the riegeli packages that need OpenSSL,
+  protobuf, bzip2 or xz. Configuration stops when the text that an adjustment replaces is not
+  there.
+- **`PraenoraDepsTensorstorePackage.cmake`** follows the link dependencies of the selected targets,
+  combines the object files of about 300 static libraries into two, selects the headers and
+  installs them with a CMake package ([outputs.md](outputs.md#tensorstore)). Configuration stops
+  when a target requires a compile definition, a compiler or linker option or a package of its
+  consumers that this file does not know.
+
+The options passed to the build, in `cmake/PraenoraDepsUpstreams.cmake`:
+
+| Option | Value | Reason |
+|---|---|---|
+| `PRAENORA_DEPS_TENSORSTORE_TARGETS` | Bazel targets | What the bundle holds: the `zarr3` driver with its codecs, the `file` key-value store, and the parts of the C++ API that need no other dependency. |
+| `PRAENORA_DEPS_RIEGELI_TARGETS` | Bazel targets | The parts of riegeli that these use. |
+| `FETCHCONTENT_FULLY_DISCONNECTED` | `ON` | A download is an error. |
+| `TENSORSTORE_USE_SYSTEM_NLOHMANN_JSON` | `ON` | The API uses nlohmann/json, so consumers must have the nlohmann/json that TensorStore was compiled against; it is the bundle's. |
+| `TENSORSTORE_USE_SYSTEM_JPEG`, `TENSORSTORE_USE_SYSTEM_DAV1D` | `ON` | The bundle uses neither library, but without these options the generated files require the assembler NASM. |
+
+**The sources of the dependencies.** The generated files expect the sources of each dependency in
+the build tree, with a `CMakeLists.txt` and a `BUILD.bazel` that TensorStore supplies. The build
+makes a directory `work/tensorstore/build/_deps/<name>-src` for each, which holds links to the files
+of the submodule and these generated files. The links are symbolic; on Windows, where symbolic
+links need a privilege, they are hard links, so there the build tree must be on the same volume as
+the submodules (not yet verified). When the commit of one of these submodules changes, the next
+build makes the links again.
+
+**`half`** has no Git repository of its author, who publishes archives and a Subversion repository
+on SourceForge. The submodule `external/half` is
+[anydsl/half](https://github.com/anydsl/half), a mirror of the Subversion repository that others
+maintain. At the pinned commit ("Release 2.2.1"), `include/half.hpp`, the one file that the build
+uses, and `LICENSE.txt` are identical to those in `half-2.2.1.zip`, the archive that TensorStore
+names in `third_party/net_sourceforge_half/workspace.bzl` with its SHA-256. The SHA-256 of
+`half.hpp` is `5281407bbe54a04e042b1ecbb6e454cd950b9f55cb8c832eb4be5e053710d43f`.
+
+**zlib** is Chromium's copy, which TensorStore names. libroadrunner-deps has another zlib; the two
+are in different libraries of the bundle ([outputs.md](outputs.md#tensorstore)).
+
+`git submodule update --recursive` also fetches the submodules of snappy (GoogleTest and
+Benchmark), which the build does not use.
+
 ## Checking a bundle
 
 `ctest --preset <preset>` runs two tests on the bundle in `CMAKE_INSTALL_PREFIX`:
@@ -147,8 +209,9 @@ The target `package` builds everything, then archives the bundle with CPack
   build type, that the directories it lists for consumers exist, with `json-schema-validator`
   first, that the files the Praenora runtime's finders look for exist, under their names on each
   platform ([outputs.md](outputs.md#windows-library-names)), that it lists license files for this
-  repository and for every component and that they exist, and that no CMake file of the bundle
-  names a path in the build tree.
+  repository and for every component and that they exist, that it names `tensorstore` as the
+  directory of each of TensorStore's dependencies, and that no CMake file of the bundle names a
+  path in the build tree.
 - `bundle.consumer` configures and builds [`tests/consumer`](../tests/consumer), a project that
   finds the bundle through `find_package(PraenoraRuntimeDeps)` with the bundle as its only prefix,
   finds json-schema-validator, nlohmann/json and jsoncons (and checks that they come from the
@@ -166,6 +229,18 @@ The target `package` builds everything, then archives the bundle with CPack
   JSON Schema 2020-12 with jsoncons. The project also checks that the bundle's version file
   refuses a newer version, another operating system, another architecture and, on macOS, an
   older deployment target.
+
+  A second program loads a shared library that links TensorStore, as the runtime's service
+  providers link their engines, compiled with the runtime's language settings and with an export
+  list. In a new directory, it writes and reads a zarr v3 array with each codec of the `zarr3`
+  driver and each compressor of `blosc`, writes and reads parts of an array, and reads it converted
+  to another data type and with its format detected. It checks that writes in an isolated
+  transaction are on disk after the commit only, and not at all when the transaction is aborted or
+  dropped; that an array bound to a transaction cannot leave it before it ends, and refuses writes
+  after; and that a missing array, a driver outside the bundle, a write to an array opened for
+  reading and an atomic transaction that writes to an array are refused with an error. On Linux and
+  macOS, a third program does the same with assertions compiled in (without `NDEBUG`), as in a
+  Debug build of the runtime.
 
 The final check is a build of the Praenora runtime with its `roadrunner` and `antimony`
 providers against the bundle, and its tests ([outputs.md](outputs.md#consuming-a-bundle)).
@@ -196,6 +271,13 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    `git describe --tags` gives it as its tag, as for LLVM (`v13.1-6-g4cb21e5280cb` on
    `release/13.x`). Fetch such a commit by its hash:
    `git -C external/llvm fetch --depth 1 origin <commit>`.
+   For TensorStore, move its dependencies too. TensorStore names their versions in
+   `third_party/<directory>/workspace.bzl`; `PRAENORA_DEPS_TENSORSTORE_PINS` in
+   `cmake/PraenoraDepsVersions.cmake` names the directory of each, and configuration stops when a
+   version there is not the one that TensorStore names. nlohmann/json is among them: a TensorStore
+   release that names another version than the Praenora runtime pins needs a decision first. When
+   the API has a new library, add its target to `PRAENORA_DEPS_TENSORSTORE_TARGETS`; the headers in
+   the directories of the public API are installed whether or not their library is built.
 3. Update the repository, tag and version of each changed component in
    `cmake/PraenoraDepsVersions.cmake`, and raise the bundle's version in `CMakeLists.txt`
    ([outputs.md](outputs.md#versions)). Check the component's license files: the list
@@ -207,7 +289,7 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
 4. Build and check the bundle, then build and test the Praenora runtime against it. The runtime
    accepts libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and the runtime that
    validates with jsoncons requires the jsoncons version it pins, exactly; another release needs a
-   change in the runtime first.
+   change in the runtime first. The runtime does not use TensorStore yet.
 5. Update the tables in [README.md](../README.md) and the versions named in these documents, then
    stage the submodule and the files together:
    `git add external/roadrunner cmake/PraenoraDepsVersions.cmake CMakeLists.txt README.md docs`.
@@ -218,6 +300,11 @@ only, and the manifest marks a component whose working tree differs from its rec
 
 ## Platform notes
 
+- **TensorStore** is verified with `linux-x64-release` and GCC 13 on Ubuntu 24.04, built locally.
+  Its build and its checks are not yet verified on macOS, on Windows and on GitHub Actions.
+- **Symbolic links.** On Linux and macOS, the paths of the checkout and of the build tree must not
+  contain a symbolic link, because the generator of TensorStore's build files fails with one.
+  Configuration then stops and names the real path; run the commands there (`cd "$(pwd -P)"`).
 - **macOS.** The bundle needs macOS 14.0 or later by default (`CMAKE_OSX_DEPLOYMENT_TARGET`); the
   Praenora runtime must be configured with the same deployment target or a newer one, or its linker
   warns about every library of the bundle. Building for an older target is not verified.
@@ -240,3 +327,6 @@ only, and the manifest marks a component whose working tree differs from its rec
   command of the presets in `P:\praenora-runtime-deps`, as the workflow does
   ([releasing.md](releasing.md#the-workflow)). The build tree records the path it was configured
   from, so do not mix the two paths.
+  For TensorStore (not yet verified on Windows): its zlib is compiled for processors with AVX, and
+  the static libraries of `windows-x64-debug` hold their debugging information (`/Z7`), which
+  makes them larger.

@@ -10,10 +10,11 @@ This repository builds dependencies of the
 them as a bundle that the runtime's build consumes: LLVM 13, libRoadRunner 2.11 with
 libroadrunner-deps, and libAntimony 3.3, which the runtime's `roadrunner` and `antimony` service
 providers link statically, json-schema-validator 2.4 with the nlohmann/json 3.12 it is
-compiled against, which every build of the runtime links, and jsoncons 1.10, the header-only JSON
-Schema validator that replaces json-schema-validator in the runtime. The upstream sources are git
-submodules; this repository holds only the build, the packaging, the checks, the workflow that
-builds and releases the bundles, and the documentation.
+compiled against, which every build of the runtime links, jsoncons 1.10, the header-only JSON
+Schema validator that replaces json-schema-validator in the runtime, and TensorStore 0.1 with its
+zarr3 driver and local file storage, for a runtime service that stores zarr v3 arrays. The upstream
+sources are git submodules; this repository holds only the build, the packaging, the checks, the
+workflow that builds and releases the bundles, and the documentation.
 
 The bundle's layout matches what the Praenora runtime's finders expect, so the runtime builds
 against it without changes. Producing bundles that the runtime can consume takes priority over
@@ -34,9 +35,15 @@ four bundles; the Praenora runtime's workflow builds the runtime with both provi
 and its tests pass on each platform. The presets `linux-x64-debug` and `macos-arm64-debug` are not
 yet verified.
 
+The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`)
+only: the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
+against an unpacked copy of the archive, in which none of the runtime's tests fails. The runtime
+does not use TensorStore yet. TensorStore on macOS, on Windows and in the GitHub Actions workflow
+is not yet verified.
+
 ## Setup and commands
 
-Requirements: CMake 3.24+, Ninja, Python 3, Git, and a C and C++ compiler of one toolchain
+Requirements: CMake 3.24+, Ninja, Python 3.11+, Git, and a C and C++ compiler of one toolchain
 (AppleClang, GCC or Clang, or MSVC of Visual Studio 2022). Details are in
 [docs/building.md](docs/building.md).
 
@@ -48,8 +55,9 @@ ctest --preset macos-arm64-release                   # bundle.manifest and bundl
 cmake --build --preset macos-arm64-release --target package   # build/<preset>/package/*.tar.xz
 ```
 
-A full Release build took 12 minutes on a 10-core Apple silicon machine; later builds check each
-upstream build for changes. Build trees go to `build/<preset>`, bundles to `install/<preset>`.
+A full Release build took 12 minutes on a 10-core Apple silicon machine, before TensorStore was
+added; later builds check each upstream build for changes. Build trees go to `build/<preset>`,
+bundles to `install/<preset>`.
 
 ## Repository map
 
@@ -66,12 +74,19 @@ cmake/
   PraenoraDepsBundle.cmake     the bundle step (script): version checks, manifest, CMake package
   PraenoraRuntimeDepsConfig.cmake.in, PraenoraRuntimeDepsConfigVersion.cmake.in
                                the bundle's CMake package
+  tensorstore/                 what TensorStore's CMake build lacks: a module that it includes in
+                               place of its own (bazel_to_cmake.cmake), the sources of its
+                               dependencies (PraenoraDepsTensorstoreRules.cmake), its installation
+                               (PraenoraDepsTensorstorePackage.cmake) and its CMake package
+                               (tensorstoreConfig.cmake.in)
 tests/                    bundle.manifest (check_manifest.cmake) and bundle.consumer
                           (run_consumer.cmake, consumer/: a project that links the bundle)
 external/                 submodules: llvm (sys-bio/llvm-13.x), libroadrunner-deps,
                           roadrunner, antimony (all from github.com/sys-bio), nlohmann-json
                           (nlohmann/json), json-schema-validator (pboettch/json-schema-validator),
-                          jsoncons (danielaparker/jsoncons)
+                          jsoncons (danielaparker/jsoncons), tensorstore (google/tensorstore) and
+                          its dependencies: abseil-cpp, c-blosc, half, lz4, re2, riegeli, snappy,
+                          zlib, zstd
 .github/workflows/
   build.yml               builds, checks and archives the bundles; drafts a release on request
 docs/                     building.md (developer guide), outputs.md (layout, names, versions,
@@ -106,7 +121,8 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
   bundle's version and the documentation change together
   ([docs/building.md](docs/building.md#updating-an-upstream-dependency)). Use the upstream
   combinations that libRoadRunner's release workflow names, and for json-schema-validator,
-  nlohmann/json and jsoncons the commits that the Praenora runtime pins. The runtime accepts
+  nlohmann/json and jsoncons the commits that the Praenora runtime pins. TensorStore moves
+  together with its dependencies, to the versions that TensorStore names. The runtime accepts
   libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and exactly the jsoncons version it
   pins; check its finders before moving past them.
 - **Licenses.** This repository's files are under the MIT license (`LICENSE`). The libraries keep
@@ -114,9 +130,9 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
   `cmake/PraenoraDepsVersions.cmake` and copied into the bundle's `licenses/`. A new component, or
   an upstream update that adds, moves or changes a license file, updates that list and the table
   in [docs/outputs.md](docs/outputs.md#licenses) together.
-- **nlohmann/json.** json-schema-validator and every consumer of it must compile against one
-  nlohmann/json version, because nlohmann/json names its version in its symbols. Keep the
-  bundle's `json-schema-validator` directory first in `consumer.cmake_prefix_path`, and keep
+- **nlohmann/json.** json-schema-validator, TensorStore and every consumer of them must compile
+  against one nlohmann/json version, because nlohmann/json names its version in its symbols. Keep
+  the bundle's `json-schema-validator` directory first in `consumer.cmake_prefix_path`, and keep
   nlohmann/json's options that change its symbol names at their defaults.
 - **Versions.** Raise the bundle's version in `CMakeLists.txt` with every change to what a consumer
   links or finds, following [docs/outputs.md](docs/outputs.md#versions). Raise

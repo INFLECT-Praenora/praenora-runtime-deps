@@ -1,0 +1,7 @@
+/* The one symbol that the libraries built from zarr.cpp export (ELF platforms). */
+{
+  global:
+    check_zarr;
+  local:
+    *;
+};

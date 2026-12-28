@@ -6,10 +6,11 @@
 #   the license files that the manifest lists exist.
 # - bundle.consumer (run_consumer.cmake): a project outside this build finds the bundle through
 #   find_package(PraenoraRuntimeDeps), finds json-schema-validator, nlohmann/json, jsoncons,
-#   libRoadRunner and libAntimony as the runtime does, and runs a program that compares the
-#   versions the libraries report with the bundle's, converts an Antimony model to SBML, simulates
-#   it with libRoadRunner and validates JSON documents against a schema with json-schema-validator
-#   and against a JSON Schema 2020-12 with jsoncons.
+#   libRoadRunner, libAntimony and TensorStore as the runtime does, and runs a program that compares
+#   the versions the libraries report with the bundle's, converts an Antimony model to SBML,
+#   simulates it with libRoadRunner and validates JSON documents against a schema with
+#   json-schema-validator and against a JSON Schema 2020-12 with jsoncons. A second program writes
+#   and reads zarr v3 arrays with TensorStore, in and outside transactions.
 
 add_test(NAME bundle.manifest
     COMMAND "${CMAKE_COMMAND}"

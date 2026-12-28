@@ -81,7 +81,8 @@ _json(value compiler label)
 check_equal("compiler.label" "${value}" "${COMPILER_LABEL}")
 _json(value build_type)
 check_equal("build_type" "${value}" "${BUILD_TYPE}")
-foreach(component IN ITEMS llvm roadrunner antimony nlohmann-json json-schema-validator jsoncons)
+foreach(component IN ITEMS llvm roadrunner antimony nlohmann-json json-schema-validator jsoncons
+                           tensorstore)
     _json(value components ${component} version)
     if(value MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
         _report(TRUE "components.${component}.version is a version (${value})")
@@ -152,8 +153,22 @@ nlohmann_json_schema_validatorConfig.cmake"
         "json-schema-validator/lib/${static_prefix}nlohmann_json_schema_validator${static_suffix}"
         "jsoncons/include/jsoncons/json.hpp"
         "jsoncons/include/jsoncons_ext/jsonschema/jsonschema.hpp"
-        "jsoncons/share/cmake/jsoncons/jsonconsConfig.cmake")
+        "jsoncons/share/cmake/jsoncons/jsonconsConfig.cmake"
+        "tensorstore/include/tensorstore/tensorstore.h"
+        "tensorstore/include/absl/status/status.h"
+        "tensorstore/include/riegeli/bytes/reader.h"
+        "tensorstore/include/half.hpp"
+        "tensorstore/lib/${static_prefix}tensorstore${static_suffix}"
+        "tensorstore/lib/${static_prefix}tensorstore_drivers${static_suffix}"
+        "tensorstore/lib/cmake/tensorstore/tensorstoreConfig.cmake")
     check_exists("${file}")
+endforeach()
+
+# The libraries that TensorStore's archives hold are components with TensorStore's prefix.
+set(tensorstore_dependencies abseil-cpp c-blosc half lz4 re2 riegeli snappy zlib zstd)
+foreach(component IN LISTS tensorstore_dependencies)
+    _json(value components ${component} prefix)
+    check_equal("components.${component}.prefix" "${value}" "tensorstore")
 endforeach()
 
 # License files: at least one for this repository and for each component, and each exists.
@@ -173,7 +188,7 @@ macro(check_licenses what)
 endmacro()
 check_licenses("source.licenses" source licenses)
 foreach(component IN ITEMS llvm libroadrunner-deps roadrunner antimony nlohmann-json
-                           json-schema-validator jsoncons)
+                           json-schema-validator jsoncons tensorstore ${tensorstore_dependencies})
     check_licenses("components.${component}.licenses" components ${component} licenses)
 endforeach()
 
