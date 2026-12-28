@@ -192,6 +192,8 @@ foreach(component IN ITEMS llvm libroadrunner-deps roadrunner antimony nlohmann-
                            json-schema-validator jsoncons tensorstore ${tensorstore_dependencies})
     check_licenses("components.${component}.licenses" components ${component} licenses)
 endforeach()
+# The text that this repository adds, because the submodule does not hold it.
+check_exists("licenses/zlib/LICENSE.chromium")
 
 # No CMake file of the bundle names the build tree, apart from the upstream exception above.
 string(REGEX REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1" build_dir_regex "${BUILD_DIR}/")

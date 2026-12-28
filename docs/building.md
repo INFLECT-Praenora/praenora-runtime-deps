@@ -142,7 +142,8 @@ name only the files that changed.
    [Platform notes](#platform-notes)).
    It records the commit of this repository and of each submodule, copies this repository's
    `LICENSE` and the license files that `cmake/PraenoraDepsVersions.cmake` lists for each
-   component into `licenses/` (and stops when one is missing), and writes the manifest
+   component, from its submodule or from this repository's `licenses/`, into the bundle's
+   `licenses/` (and stops when one is missing), and writes the manifest
    `praenora-runtime-deps.json` and the CMake package `PraenoraRuntimeDeps` into the bundle.
 
 The target `package` builds everything, then archives the bundle with CPack
@@ -290,7 +291,9 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    ([outputs.md](outputs.md#versions)). Check the component's license files: the list
    `PRAENORA_DEPS_<component>_LICENSES` names them, the build stops when one of them is missing,
    and a new or changed license goes into the table in
-   [outputs.md](outputs.md#licenses). When the build stops because an object file path is longer
+   [outputs.md](outputs.md#licenses). A text that the submodule does not hold goes into
+   `licenses/<component>/`, unchanged and from its owner, and into
+   `PRAENORA_DEPS_<component>_LICENSE_TEXTS`. When the build stops because an object file path is longer
    than `PRAENORA_DEPS_LONGEST_OBJECT_PATH`, set it to the length the message names and update
    the lengths in [Platform notes](#platform-notes) and in the workflow's comment.
 4. Build and check the bundle, then build and test the Praenora runtime against it. The runtime

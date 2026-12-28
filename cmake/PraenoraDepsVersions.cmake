@@ -12,7 +12,9 @@
 #
 # PRAENORA_DEPS_<component>_LICENSES lists files relative to the submodule. The bundle step copies
 # each to licenses/<component>/ in the bundle, under the same relative path
-# (docs/outputs.md#licenses).
+# (docs/outputs.md#licenses). PRAENORA_DEPS_<component>_LICENSE_TEXTS lists texts that the sources
+# refer to but the submodule does not hold: files in this repository's licenses/<component>/, which
+# the bundle step copies to the same directory.
 #
 # The bundle's own version is project(VERSION) in CMakeLists.txt (docs/outputs.md#versions).
 
@@ -110,12 +112,12 @@ set(PRAENORA_DEPS_jsoncons_LICENSES
     include/jsoncons_ext/bson/bson_oid.hpp)
 
 # TensorStore: the zarr v3 driver for local file systems. Its CMake build states no version, so the
-# version of its package is the one here; the commit is what identifies the sources. utf8.cc holds
-# code of Bjoern Hoehrmann and names its copyright and where its terms are.
+# version of its package is the one here; the commit is what identifies the sources. LICENSE also
+# holds the terms of the UTF-8 decoder by Bjoern Hoehrmann in tensorstore/internal/utf8.cc.
 set(PRAENORA_DEPS_tensorstore_REPOSITORY "https://github.com/google/tensorstore")
 set(PRAENORA_DEPS_tensorstore_REF "v0.1.87")
 set(PRAENORA_DEPS_tensorstore_VERSION "0.1.87")
-set(PRAENORA_DEPS_tensorstore_LICENSES LICENSE tensorstore/internal/utf8.cc)
+set(PRAENORA_DEPS_tensorstore_LICENSES LICENSE)
 
 # TensorStore's dependencies, at the versions that TensorStore names in third_party/<directory>/
 # workspace.bzl. Each entry is <component>|<package name in its CMake build>|<directory>|<version>,
@@ -179,11 +181,14 @@ set(PRAENORA_DEPS_snappy_REF "1.2.2-55-g27ab5f7f5184")
 set(PRAENORA_DEPS_snappy_LICENSES COPYING snappy-c.h)
 
 # zlib: Chromium's copy, which TensorStore uses. It is not the zlib of libroadrunner-deps. LICENSE
-# holds zlib's terms; Chromium's additions refer to a license file that is not in this repository
-# (docs/outputs.md#licenses).
+# holds zlib's terms. Chromium's additions, such as adler32_simd.c, refer to the file LICENSE of the
+# Chromium source repository, which is not in the submodule. LICENSE.chromium is that file,
+# unchanged, from https://chromium.googlesource.com/chromium/src at commit
+# 9736e86437c8ec3860a3fd552e1fa29336b6108c.
 set(PRAENORA_DEPS_zlib_REPOSITORY "https://chromium.googlesource.com/chromium/src/third_party/zlib")
 set(PRAENORA_DEPS_zlib_REF "3246f1b60849cc505e231c5d19d0cbf358093555")
 set(PRAENORA_DEPS_zlib_LICENSES LICENSE)
+set(PRAENORA_DEPS_zlib_LICENSE_TEXTS LICENSE.chromium)
 
 # zstd is under the BSD license (LICENSE) or, at the user's choice, the GPLv2 (COPYING); the bundle
 # uses it under the BSD license. It includes libdivsufsort, whose terms are in divsufsort.h.

@@ -63,6 +63,7 @@ bundles to `install/<preset>`.
 
 ```
 LICENSE                   MIT license of this repository's files
+licenses/                 license texts for the bundle that no submodule holds, in <component>/
 CMakeLists.txt            superbuild: project(VERSION) is the bundle's version
 CMakePresets.json         {linux-x64,macos-arm64,windows-x64}-{release,debug}
 cmake/
@@ -127,9 +128,11 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
   pins; check its finders before moving past them.
 - **Licenses.** This repository's files are under the MIT license (`LICENSE`). The libraries keep
   their upstream licenses: each component's license files are listed in
-  `cmake/PraenoraDepsVersions.cmake` and copied into the bundle's `licenses/`. A new component, or
-  an upstream update that adds, moves or changes a license file, updates that list and the table
-  in [docs/outputs.md](docs/outputs.md#licenses) together.
+  `cmake/PraenoraDepsVersions.cmake` and copied into the bundle's `licenses/`. A text that a
+  submodule does not hold is copied unchanged from its owner into `licenses/<component>/`, with its
+  source named in `cmake/PraenoraDepsVersions.cmake`. A new component, or an upstream update that
+  adds, moves or changes a license file, updates that list and the table in
+  [docs/outputs.md](docs/outputs.md#licenses) together.
 - **nlohmann/json.** json-schema-validator, TensorStore and every consumer of them must compile
   against one nlohmann/json version, because nlohmann/json names its version in its symbols. Keep
   the bundle's `json-schema-validator` directory first in `consumer.cmake_prefix_path`, and keep

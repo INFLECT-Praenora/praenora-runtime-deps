@@ -93,6 +93,6 @@ workflow is not yet verified.
 ## License
 
 This repository's files are under the MIT license ([LICENSE](LICENSE)), copyright The Praenora
-developers. The libraries that the build compiles into a bundle are not: each keeps the license of
-its upstream project, and each bundle holds their license files in `licenses/`
-([docs/outputs.md](docs/outputs.md#licenses)).
+developers, except the license texts of others in [`licenses`](licenses). The libraries that the
+build compiles into a bundle are not: each keeps the license of its upstream project, and each
+bundle holds their license files in `licenses/` ([docs/outputs.md](docs/outputs.md#licenses)).

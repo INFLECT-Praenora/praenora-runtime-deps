@@ -37,7 +37,7 @@ foreach(_praenora_deps_variable IN ITEMS
         "set(${_praenora_deps_variable} [==[${${_praenora_deps_variable}}]==])\n")
 endforeach()
 foreach(_praenora_deps_component IN LISTS PRAENORA_DEPS_COMPONENTS)
-    foreach(_praenora_deps_field IN ITEMS REPOSITORY REF VERSION LICENSES)
+    foreach(_praenora_deps_field IN ITEMS REPOSITORY REF VERSION LICENSES LICENSE_TEXTS)
         set(_praenora_deps_variable
             PRAENORA_DEPS_${_praenora_deps_component}_${_praenora_deps_field})
         string(APPEND _praenora_deps_inputs

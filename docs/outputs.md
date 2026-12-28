@@ -471,7 +471,10 @@ the documentation, and the manifest and CMake package that the build writes into
 libraries in a bundle are not: each keeps the license of its upstream project. The bundle step
 copies the license files of every component into `licenses/<component>/`, under their paths in the
 upstream sources, and this repository's `LICENSE` into `licenses/praenora-runtime-deps/`; the
-manifest lists them (`source.licenses`, `components.<name>.licenses`). The files are listed in
+manifest lists them (`source.licenses`, `components.<name>.licenses`). A text that a component's
+files refer to but its sources do not hold is in this repository's [`licenses`](../licenses)
+directory, as its owner publishes it, and goes into the same directory of the bundle; this is so for
+`LICENSE.chromium` only. The files are listed in
 [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), and the build stops
 when one is missing.
 
@@ -494,7 +497,7 @@ when one is missing.
 | libAntimony | `LICENSE.txt` | BSD 3-Clause |
 | nlohmann/json | `LICENSE.MIT` | MIT |
 | json-schema-validator | `LICENSE` | MIT |
-| TensorStore | `LICENSE`, `tensorstore/internal/utf8.cc` | Apache License 2.0; see below for `utf8.cc` |
+| TensorStore | `LICENSE` | Apache License 2.0; the file also holds the terms of code in TensorStore's files, MIT for the UTF-8 decoder in `tensorstore/internal/utf8.cc` among them |
 | Abseil (`abseil-cpp`) | `LICENSE` | Apache License 2.0 |
 | c-blosc | `LICENSE.txt`, `LICENSES/BITSHUFFLE.txt`, `LICENSES/FASTLZ.txt`, `LICENSES/STDINT.txt`, `LICENSES/ZLIB-NG.txt`, `blosc/win32/pthread.c` | BSD 3-Clause; code it includes: MIT (Bitshuffle, FastLZ, and `pthread.c`, which Windows uses), BSD-style (`stdint.h` for Windows) and zlib (zlib-ng) |
 | half | `LICENSE.txt` | MIT |
@@ -502,7 +505,7 @@ when one is missing.
 | re2 | `LICENSE`, `util/rune.cc` | BSD 3-Clause; `rune.cc` states a permissive license of Lucent Technologies |
 | riegeli | `LICENSE` | Apache License 2.0 |
 | snappy | `COPYING`, `snappy-c.h` | BSD 3-Clause; `snappy-c.h` states the same terms for another copyright holder |
-| zlib (`zlib`, in TensorStore's libraries) | `LICENSE` | zlib; see below for Chromium's additions |
+| zlib (`zlib`, in TensorStore's libraries) | `LICENSE`, `LICENSE.chromium` | zlib; BSD 3-Clause for Chromium's additions, see below |
 | zstd | `LICENSE`, `lib/dictBuilder/divsufsort.h` | BSD 3-Clause, chosen over the GPL 2.0 that upstream also offers; `divsufsort.h` states MIT for libdivsufsort |
 | jsoncons | `LICENSE`, `include/jsoncons/nonstd/a5hash.hpp`, `include/jsoncons/utility/detail/grisu3.hpp`, `include/jsoncons_ext/bson/bson_decimal128.hpp`, `include/jsoncons_ext/bson/bson_oid.hpp` | Boost Software License 1.0; the four headers state the licenses of code they include: MIT (a5hash, Grisu3) and Apache License 2.0 (MongoDB's BSON code) |
 
@@ -521,10 +524,9 @@ publishing bundles depends on:
   that the manifest names. The Praenora runtime's providers link them statically.
 - **zlib in TensorStore's libraries** is Chromium's copy. Files that Chromium added, such as
   `adler32_simd.c`, state that they are under the BSD-style license in the `LICENSE` file of the
-  Chromium source repository. That file is not in the zlib repository, so the bundle does not hold
-  its text.
-- **`utf8.cc` in TensorStore** holds code of Bjoern Hoehrmann. It names the copyright and a web
-  page with the terms; the bundle does not hold their text.
+  Chromium source repository. That file is not in the zlib repository; `LICENSE.chromium` is a copy
+  of it, from commit `9736e86437c8` of
+  [chromium/src](https://chromium.googlesource.com/chromium/src).
 
 The Praenora runtime's open-questions register (`docs/open-questions.md` in its repository)
 records the license questions of its providers: OQ-27 for libRoadRunner and LLVM, OQ-29 for

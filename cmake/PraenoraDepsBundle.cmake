@@ -14,8 +14,8 @@
 # 3. records the commit of this repository and of each submodule, and whether either differs from
 #    what this repository's HEAD records;
 # 4. copies this repository's LICENSE and each component's license files
-#    (PRAENORA_DEPS_<component>_LICENSES) into <bundle>/licenses, and stops with an error when one
-#    is missing;
+#    (PRAENORA_DEPS_<component>_LICENSES and _LICENSE_TEXTS) into <bundle>/licenses, and stops with
+#    an error when one is missing;
 # 5. writes <bundle>/praenora-runtime-deps.json and the CMake package
 #    <bundle>/lib/cmake/PraenoraRuntimeDeps (docs/outputs.md).
 #
@@ -228,9 +228,10 @@ foreach(component IN LISTS PRAENORA_DEPS_COMPONENTS)
     endif()
 endforeach()
 
-# 4. License files, under licenses/<component>/ with their paths in the submodule, and this
-# repository's under licenses/praenora-runtime-deps/. The directory is written anew each time, so
-# it holds the listed files only.
+# 4. License files, under licenses/<component>/ with their paths in the submodule or in this
+# repository's licenses/<component>/, and this repository's own under
+# licenses/praenora-runtime-deps/. The directory is written anew each time, so it holds the listed
+# files only.
 set(licenses_dir "${bundle}/licenses")
 file(REMOVE_RECURSE "${licenses_dir}")
 set(missing_licenses "")
@@ -242,15 +243,21 @@ else()
 endif()
 foreach(component IN LISTS PRAENORA_DEPS_COMPONENTS)
     set(${component}_licenses "")
-    foreach(file IN LISTS PRAENORA_DEPS_${component}_LICENSES)
-        set(from "${PRAENORA_DEPS_SOURCE_DIR}/external/${component}/${file}")
-        if(EXISTS "${from}")
-            set(to "licenses/${component}/${file}")
-            configure_file("${from}" "${bundle}/${to}" COPYONLY)
-            list(APPEND ${component}_licenses "${to}")
-        else()
-            string(APPEND missing_licenses "\n  external/${component}/${file}")
+    foreach(kind IN ITEMS LICENSES LICENSE_TEXTS)
+        set(directory "external/${component}")
+        if(kind STREQUAL "LICENSE_TEXTS")
+            set(directory "licenses/${component}")
         endif()
+        foreach(file IN LISTS PRAENORA_DEPS_${component}_${kind})
+            set(from "${PRAENORA_DEPS_SOURCE_DIR}/${directory}/${file}")
+            if(EXISTS "${from}")
+                set(to "licenses/${component}/${file}")
+                configure_file("${from}" "${bundle}/${to}" COPYONLY)
+                list(APPEND ${component}_licenses "${to}")
+            else()
+                string(APPEND missing_licenses "\n  ${directory}/${file}")
+            endif()
+        endforeach()
     endforeach()
 endforeach()
 if(missing_licenses)
