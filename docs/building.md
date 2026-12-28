@@ -189,13 +189,17 @@ links need a privilege, they are hard links, so there the build tree must be on 
 the submodules (not yet verified). When the commit of one of these submodules changes, the next
 build makes the links again.
 
-**`half`** has no Git repository of its author, who publishes archives and a Subversion repository
-on SourceForge. The submodule `external/half` is
+**`half`** is the type of `float16` in TensorStore's API (`tensorstore/data_type.h`), so the bundle
+cannot leave it out. It has no Git repository of its author, who publishes archives and a Subversion
+repository on SourceForge. The submodule `external/half` is
 [anydsl/half](https://github.com/anydsl/half), a mirror of the Subversion repository that others
 maintain. At the pinned commit ("Release 2.2.1"), `include/half.hpp`, the one file that the build
 uses, and `LICENSE.txt` are identical to those in `half-2.2.1.zip`, the archive that TensorStore
 names in `third_party/net_sourceforge_half/workspace.bzl` with its SHA-256. The SHA-256 of
-`half.hpp` is `5281407bbe54a04e042b1ecbb6e454cd950b9f55cb8c832eb4be5e053710d43f`.
+`half.hpp` is `5281407bbe54a04e042b1ecbb6e454cd950b9f55cb8c832eb4be5e053710d43f`. This submodule is
+the one exception to the rule that a submodule names an upstream commit. Move it only to a commit at
+which both files are identical to those in the archive that TensorStore then names, and update the
+SHA-256 here.
 
 **zlib** is Chromium's copy, which TensorStore names. libroadrunner-deps has another zlib; the two
 are in different libraries of the bundle ([outputs.md](outputs.md#tensorstore)).
@@ -298,8 +302,8 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    `git add external/roadrunner cmake/PraenoraDepsVersions.cmake CMakeLists.txt README.md docs`.
 
 Never commit changes inside a submodule's working tree: the bundle is built from upstream commits
-only, and the manifest marks a component whose working tree differs from its recorded commit
-(`modified`).
+only (for `half`, a mirror's, [TensorStore](#tensorstore)), and the manifest marks a component whose
+working tree differs from its recorded commit (`modified`).
 
 ## Platform notes
 

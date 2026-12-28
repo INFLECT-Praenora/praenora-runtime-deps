@@ -153,7 +153,10 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
 ## Prohibitions
 
 - No changes inside `external/`: the bundle is built from upstream commits only. Fixes go upstream;
-  a submodule moves only to an upstream commit.
+  a submodule moves only to an upstream commit. The one exception is `external/half`, a mirror that
+  others maintain: TensorStore's API needs `half`, and its author has no Git repository. It moves
+  only to a commit at which `include/half.hpp` and `LICENSE.txt` are identical to those in the
+  release archive that TensorStore names ([docs/building.md](docs/building.md#tensorstore)).
 - No copies of upstream sources outside the submodules, and no downloads during the build.
 - Never commit build trees, bundles, archives or `CMakeUserPresets.json`.
 - No release, tag `v*` or release asset made by hand.
