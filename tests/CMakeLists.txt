@@ -2,8 +2,8 @@
 # (docs/building.md#checking-a-bundle).
 #
 # - bundle.manifest (check_manifest.cmake): the manifest and the CMake package agree with this
-#   build's labels and versions, the files that the Praenora runtime's finders look for exist, and
-#   the license files that the manifest lists exist.
+#   build's labels and versions, the files that the Praenora runtime's finders look for exist, the
+#   license files that the manifest lists exist, and the bundle neither holds nor needs Python.
 # - bundle.consumer (run_consumer.cmake): a project outside this build finds the bundle through
 #   find_package(PraenoraRuntimeDeps), finds json-schema-validator, nlohmann/json, jsoncons,
 #   libRoadRunner, libAntimony and TensorStore as the runtime does, and runs a program that compares

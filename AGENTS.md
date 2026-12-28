@@ -43,9 +43,9 @@ is not yet verified.
 
 ## Setup and commands
 
-Requirements: CMake 3.24+, Ninja, Python 3.11+, Git, and a C and C++ compiler of one toolchain
-(AppleClang, GCC or Clang, or MSVC of Visual Studio 2022). Details are in
-[docs/building.md](docs/building.md).
+Requirements: CMake 3.24+, Ninja, Python 3.11+ (a tool of the build only; the bundle neither holds
+nor needs Python), Git, and a C and C++ compiler of one toolchain (AppleClang, GCC or Clang, or
+MSVC of Visual Studio 2022). Details are in [docs/building.md](docs/building.md).
 
 ```sh
 git submodule update --init --recursive --depth 1   # the upstream sources, without history

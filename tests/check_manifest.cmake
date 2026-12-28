@@ -7,8 +7,9 @@
 # nlohmann/json that consumers must find first), that the files the Praenora runtime's finders
 # look for exist, under the names the upstream builds give them on each platform, that the
 # manifest lists license files for this repository and for every component and that they exist,
-# and that no CMake file of the bundle names a path in the build tree, which would not exist once
-# the build tree is gone or the bundle is moved. Prints each check; fails at the end if any failed.
+# that no CMake file of the bundle names a path in the build tree, which would not exist once the
+# build tree is gone or the bundle is moved, and that the bundle neither holds nor needs Python.
+# Prints each check; fails at the end if any failed.
 #
 # One upstream exception is allowed: libroadrunner-deps' package files for libSBML, NuML and
 # libSEDML append the directory of their find modules at build time to CMAKE_MODULE_PATH, as in
@@ -212,6 +213,54 @@ if(naming_build_tree)
 else()
     _report(TRUE "none of the bundle's ${cmake_file_count} CMake files names the build tree")
 endif()
+
+# No Python: it is a tool of the build only, and the Praenora runtime's Python environment is a
+# bundle of another repository (praenora-runtime-pyenv).
+# check_none(<what> <list>)
+macro(check_none what list)
+    if(${list})
+        list(JOIN ${list} "\n  " _items)
+        _report(FALSE "${what}:\n  ${_items}")
+    else()
+        _report(TRUE "${what}")
+    endif()
+endmacro()
+
+file(GLOB_RECURSE python_files LIST_DIRECTORIES true RELATIVE "${BUNDLE}" "${BUNDLE}/*")
+list(FILTER python_files INCLUDE REGEX
+    "(\\.py[cdiw]?|\\.whl|(^|/)(__pycache__|site-packages|[^/]*[Pp][Yy][Tt][Hh][Oo][Nn][^/]*))$")
+check_none("the bundle holds no file of Python" python_files)
+
+set(finding_python "")
+foreach(file IN LISTS cmake_files)
+    file(STRINGS "${file}" lines REGEX "find_(package|dependency)[ \t]*\\([ \t]*Python")
+    if(lines)
+        file(RELATIVE_PATH relative "${BUNDLE}" "${file}")
+        list(APPEND finding_python "${relative}: ${lines}")
+    endif()
+endforeach()
+check_none("no CMake file of the bundle finds Python" finding_python)
+
+# A library or program that calls or defines functions of CPython holds their names, such as
+# PyObject_Call, _Py_Dealloc and PyInit_<module>: with one more "_" on macOS, and after __imp_ in
+# static libraries on Windows.
+file(GLOB_RECURSE binaries LIST_DIRECTORIES false
+    "${BUNDLE}/*.a" "${BUNDLE}/*.lib" "${BUNDLE}/*.so" "${BUNDLE}/*.so.*" "${BUNDLE}/*.dylib"
+    "${BUNDLE}/*.dll" "${BUNDLE}/*.exe")
+file(GLOB programs LIST_DIRECTORIES false "${BUNDLE}/*/bin/*")
+list(APPEND binaries ${programs})
+list(REMOVE_DUPLICATES binaries)
+list(LENGTH binaries binary_count)
+set(using_python "")
+foreach(file IN LISTS binaries)
+    file(STRINGS "${file}" symbols LIMIT_COUNT 1 LENGTH_MINIMUM 8
+        REGEX "^(__imp_)?_?_?Py(_[A-Z]|[A-Z][A-Za-z]+_)")
+    if(symbols)
+        file(RELATIVE_PATH relative "${BUNDLE}" "${file}")
+        list(APPEND using_python "${relative}: ${symbols}")
+    endif()
+endforeach()
+check_none("none of the bundle's ${binary_count} libraries and programs uses CPython" using_python)
 
 if(failures GREATER 0)
     message(FATAL_ERROR "${failures} check(s) failed")

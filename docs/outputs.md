@@ -59,6 +59,13 @@ the change build against it. jsoncons does not use nlohmann/json.
 TensorStore reads and writes zarr v3 arrays on local file systems, for a service of the Praenora
 runtime ([TensorStore](#tensorstore)).
 
+The bundle neither holds nor needs Python, which is a tool of the build only: it has no
+interpreter, module or extension, and none of its libraries and programs uses CPython. The test
+`bundle.manifest` checks this. The Praenora runtime's Python environment is the bundle of another
+repository, [praenora-runtime-pyenv](https://github.com/INFLECT-Praenora/praenora-runtime-pyenv).
+Some of LLVM's CMake files, such as `AddLLVM.cmake`, define functions that run Python, for projects
+that extend LLVM's own build; LLVM's package (`LLVMConfig.cmake`) does not load them.
+
 ## Names
 
 A bundle's name identifies its version, platform, compiler and build type:

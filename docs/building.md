@@ -14,9 +14,11 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
   2022 version 17.12) or later; configuration stops with an older one. The Praenora runtime links
   the bundle's static libraries, so build the bundle with the compiler that builds the runtime, or
   an older one of the same family.
-- Python 3.11 or newer. TensorStore's build files are generated with it, and LLVM's configuration
-  requires Python 3. Configuration prints the interpreter it found; `Python3_EXECUTABLE` names
-  another one.
+- Python 3.11 or newer, as a tool of the build only: TensorStore's build files are generated with
+  it, and LLVM's configuration requires Python 3. The bundle neither holds nor needs Python
+  ([outputs.md](outputs.md#layout)), and the build does not use the interpreter of
+  praenora-runtime-pyenv. Configuration prints the interpreter it found; `Python3_EXECUTABLE`
+  names another one.
 - Git, to fetch the submodules and to record their commits in the manifest.
 - Disk space, measured for a Linux x86-64 Release build: 2.7 GB for the sources (fetched without
   history), 2.1 GB for the build tree, 0.6 GB for the bundle and 103 MB for its archive.
@@ -211,7 +213,8 @@ Benchmark), which the build does not use.
   platform ([outputs.md](outputs.md#windows-library-names)), that it lists license files for this
   repository and for every component and that they exist, that it names `tensorstore` as the
   directory of each of TensorStore's dependencies, and that no CMake file of the bundle names a
-  path in the build tree.
+  path in the build tree. It also fails when the bundle has a file of Python, a CMake file that
+  finds Python, or a library or program that uses functions of CPython.
 - `bundle.consumer` configures and builds [`tests/consumer`](../tests/consumer), a project that
   finds the bundle through `find_package(PraenoraRuntimeDeps)` with the bundle as its only prefix,
   finds json-schema-validator, nlohmann/json and jsoncons (and checks that they come from the
