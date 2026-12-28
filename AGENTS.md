@@ -39,8 +39,9 @@ The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`li
 the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
 against an unpacked copy of the archive, in which none of the runtime's tests fails. The runtime
 does not use TensorStore yet. In the GitHub Actions workflow, the build and the bundle's checks pass
-for `linux-x64-release` and `macos-arm64-release`. The Windows bundles with TensorStore build there,
-but their checks are not yet verified ([docs/building.md](docs/building.md#platform-notes)).
+for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`. `windows-x64-debug` with
+TensorStore builds there, but its checks are not yet verified
+([docs/building.md](docs/building.md#platform-notes)).
 
 ## Setup and commands
 

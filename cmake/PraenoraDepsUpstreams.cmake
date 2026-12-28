@@ -276,6 +276,18 @@ _praenora_deps_add_upstream(jsoncons "${CMAKE_INSTALL_PREFIX}/jsoncons"
 # - TENSORSTORE_USE_SYSTEM_NLOHMANN_JSON: the bundle's nlohmann/json, which TensorStore's API uses.
 # - TENSORSTORE_USE_SYSTEM_JPEG and _DAV1D: these libraries are not used, but TensorStore's build
 #   requires NASM unless they are declared to come from the system.
+# - CMAKE_CXX_FLAGS_DEBUG, with MSVC only: CMake's default with /RTCs in place of /RTC1, which is
+#   /RTCs and /RTCu. /RTCu reports a variable that is read before anything is assigned to it, and
+#   TensorStore does this where the value does not matter: NDIteratorsWithManagedBuffers
+#   (tensorstore/internal/nditerable_buffer_management.h) copies the array buffer_kinds, of which it
+#   assigns only the elements that are used later, and there may be none. With /RTC1, a Debug build
+#   therefore stops when it reads an array converted to another data type. The C code of the
+#   dependencies keeps /RTC1.
+set(_praenora_deps_tensorstore_flags "")
+if(MSVC)
+    string(REPLACE "/RTC1" "/RTCs" _praenora_deps_tensorstore_flags "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(PREPEND _praenora_deps_tensorstore_flags "-DCMAKE_CXX_FLAGS_DEBUG:STRING=")
+endif()
 _praenora_deps_add_upstream(tensorstore "${CMAKE_INSTALL_PREFIX}/tensorstore"
     DEPENDS nlohmann-json
     ARGS
@@ -285,6 +297,7 @@ _praenora_deps_add_upstream(tensorstore "${CMAKE_INSTALL_PREFIX}/tensorstore"
         "-DTENSORSTORE_USE_SYSTEM_NLOHMANN_JSON:BOOL=ON"
         "-DTENSORSTORE_USE_SYSTEM_JPEG:BOOL=ON"
         "-DTENSORSTORE_USE_SYSTEM_DAV1D:BOOL=ON"
+        ${_praenora_deps_tensorstore_flags}
         "-Dnlohmann_json_DIR:PATH=${PRAENORA_DEPS_JSON_PREFIX}/share/cmake/nlohmann_json"
         "-DPRAENORA_DEPS_TENSORSTORE_TARGETS:STRING=//tensorstore:tensorstore"
             //tensorstore:auto

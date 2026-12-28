@@ -54,7 +54,7 @@ Each preset builds one configuration for one platform into `build/<preset>` and 
 | `macos-arm64-debug` | macOS arm64 | Debug | Not yet verified |
 | `linux-x64-release` | Linux x86-64 | Release | Verified |
 | `linux-x64-debug` | Linux x86-64 | Debug | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | Release | Verified without TensorStore |
+| `windows-x64-release` | Windows x86-64 | Release | Verified |
 | `windows-x64-debug` | Windows x86-64 | Debug | Verified without TensorStore |
 
 GitHub Actions builds and checks `linux-x64-release`, `macos-arm64-release`, `windows-x64-release`
@@ -181,6 +181,7 @@ The options passed to the build, in `cmake/PraenoraDepsUpstreams.cmake`:
 | `FETCHCONTENT_FULLY_DISCONNECTED` | `ON` | A download is an error. |
 | `TENSORSTORE_USE_SYSTEM_NLOHMANN_JSON` | `ON` | The API uses nlohmann/json, so consumers must have the nlohmann/json that TensorStore was compiled against; it is the bundle's. |
 | `TENSORSTORE_USE_SYSTEM_JPEG`, `TENSORSTORE_USE_SYSTEM_DAV1D` | `ON` | The bundle uses neither library, but without these options the generated files require the assembler NASM. |
+| `CMAKE_CXX_FLAGS_DEBUG` (MSVC only) | CMake's default with `/RTCs` in place of `/RTC1` | `/RTC1` also contains `/RTCu`, which stops the program when it reads a variable to which nothing was assigned. TensorStore does this where the value does not matter, for example when it reads an array converted to another data type ([Platform notes](#platform-notes)). This applies to the C++ code of TensorStore and of the dependencies built with it; their C code keeps `/RTC1`. |
 
 **The sources of the dependencies.** The generated files expect the sources of each dependency in
 the build tree, with a `CMakeLists.txt` and a `BUILD.bazel` that TensorStore supplies. The build
@@ -258,9 +259,9 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   In a Debug build on Windows, a failed assertion of the C or C++ runtime library, a failed check of
   its debug heap or of `/RTC1`, and `abort()` show a dialog by default, and the program waits for an
   answer. Once `main` has started, the programs of the test print the message and end instead
-  ([`unattended.cpp`](../tests/consumer/unattended.cpp); not yet verified). So that this includes
-  the initialization of the DLL that links TensorStore, the second program loads it only when it
-  calls it (`/DELAYLOAD`).
+  ([`unattended.cpp`](../tests/consumer/unattended.cpp); verified for a failed check of `/RTC1`). So
+  that this includes the initialization of the DLL that links TensorStore, the second program loads
+  it only when it calls it (`/DELAYLOAD`).
 
 CTest ends a test that takes longer than 15 minutes, and then prints the test's output, whose last
 step is the one that did not end.
@@ -326,10 +327,15 @@ working tree differs from its recorded commit (`modified`).
 ## Platform notes
 
 - **TensorStore** is verified with `linux-x64-release` (GCC 13 on Ubuntu 24.04), built locally and
-  on GitHub Actions, and with `macos-arm64-release` on GitHub Actions. On Windows, both presets
-  build on GitHub Actions, but no run has passed all checks yet. In the run of 2026-12-28,
-  `bundle.consumer` passed with `windows-x64-release`, before its program loaded the DLL on demand,
-  and did not end with `windows-x64-debug`. The cause is not yet known.
+  on GitHub Actions, and with `macos-arm64-release` and `windows-x64-release` on GitHub Actions.
+  `windows-x64-debug` builds there, but `bundle.consumer` has not passed yet: `/RTC1` stopped it
+  when it read an array converted to another data type, because TensorStore copies an array of which
+  it assigned no element (`buffer_kinds` in `tensorstore/internal/nditerable_buffer_management.h`).
+  The copied values are not used. The C++ code of TensorStore's build is now compiled without the
+  part of `/RTC1` that reports this ([TensorStore](#tensorstore)), but the checks that follow in
+  `bundle.consumer` are not yet verified with `windows-x64-debug`. The header is not part of the
+  bundle, so code that a consumer compiles does not contain this copy. `bundle.consumer` compiles
+  its programs with `/RTC1`.
 - **Symbolic links.** On Linux and macOS, the paths of the checkout and of the build tree must not
   contain a symbolic link, because the generator of TensorStore's build files fails with one.
   Configuration then stops and names the real path; run the commands there (`cd "$(pwd -P)"`).
