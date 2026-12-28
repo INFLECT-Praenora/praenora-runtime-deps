@@ -78,6 +78,18 @@ function(_praenora_deps_supply_sources component package)
     file(GLOB_RECURSE files LIST_DIRECTORIES false RELATIVE "${source}" "${source}/*")
     list(FILTER files EXCLUDE REGEX "^\\.git|(^|/)tests?/")
     list(REMOVE_ITEM files ${written})
+    # The dependency's own submodules, such as snappy's GoogleTest, are in its working tree when the
+    # submodules were fetched recursively. The archives that TensorStore names do not hold them, and
+    # the generator would evaluate their Bazel files and stop at repositories that TensorStore does
+    # not define for the dependency, such as com_google_absl.
+    if(EXISTS "${source}/.gitmodules")
+        file(STRINGS "${source}/.gitmodules" paths REGEX "^[ \t]*path[ \t]*=")
+        foreach(path IN LISTS paths)
+            string(REGEX REPLACE "^[^=]*=[ \t]*" "" path "${path}")
+            string(REGEX REPLACE "([][+.*^$?()|\\])" "\\\\\\1" path "${path}")
+            list(FILTER files EXCLUDE REGEX "^${path}/")
+        endforeach()
+    endif()
     foreach(file IN LISTS files)
         get_filename_component(parent "${directory}/${file}" DIRECTORY)
         file(MAKE_DIRECTORY "${parent}")

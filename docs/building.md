@@ -206,7 +206,10 @@ SHA-256 here.
 are in different libraries of the bundle ([outputs.md](outputs.md#tensorstore)).
 
 `git submodule update --recursive` also fetches the submodules of snappy (GoogleTest and
-Benchmark), which the build does not use.
+Benchmark). The build makes no links to the files of a dependency's own submodules, which the
+archives that TensorStore names do not hold either. TensorStore's generator reads every Bazel file
+of a dependency and would stop at those of GoogleTest: they name Abseil's repository
+`com_google_absl`, and TensorStore names it `abseil-cpp`.
 
 ## Checking a bundle
 
