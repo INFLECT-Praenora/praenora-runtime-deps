@@ -31,12 +31,13 @@ foreach(_praenora_deps_variable IN ITEMS
         PRAENORA_DEPS_DISTRIBUTION PRAENORA_DEPS_COMPILER_ID PRAENORA_DEPS_COMPILER_VERSION
         PRAENORA_DEPS_COMPILER_LABEL PRAENORA_DEPS_CXX_STDLIB PRAENORA_DEPS_MSVC_RUNTIME
         PRAENORA_DEPS_CONFIG_LABEL PRAENORA_DEPS_BUILD_TYPE PRAENORA_DEPS_GIT
-        PRAENORA_DEPS_COMPONENTS PRAENORA_DEPS_LONGEST_OBJECT_PATH)
+        PRAENORA_DEPS_COMPONENTS PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES
+        PRAENORA_DEPS_LONGEST_OBJECT_PATH)
     string(APPEND _praenora_deps_inputs
         "set(${_praenora_deps_variable} [==[${${_praenora_deps_variable}}]==])\n")
 endforeach()
 foreach(_praenora_deps_component IN LISTS PRAENORA_DEPS_COMPONENTS)
-    foreach(_praenora_deps_field IN ITEMS REPOSITORY REF VERSION LICENSES)
+    foreach(_praenora_deps_field IN ITEMS REPOSITORY REF VERSION LICENSES LICENSE_TEXTS)
         set(_praenora_deps_variable
             PRAENORA_DEPS_${_praenora_deps_component}_${_praenora_deps_field})
         string(APPEND _praenora_deps_inputs
@@ -51,7 +52,10 @@ add_custom_target(praenora_deps_bundle ALL
             -P "${PROJECT_SOURCE_DIR}/cmake/PraenoraDepsBundle.cmake"
     COMMENT "Checking the bundle and writing its manifest and CMake package"
     VERBATIM)
-add_dependencies(praenora_deps_bundle ${PRAENORA_DEPS_COMPONENTS})
+# The dependencies of TensorStore have no upstream build of their own.
+set(_praenora_deps_builds ${PRAENORA_DEPS_COMPONENTS})
+list(REMOVE_ITEM _praenora_deps_builds ${PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES})
+add_dependencies(praenora_deps_bundle ${_praenora_deps_builds})
 
 # The archive: the bundle directory as it is after the build.
 set(CPACK_PACKAGE_NAME "praenora-runtime-deps")

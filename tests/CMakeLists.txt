@@ -2,14 +2,16 @@
 # (docs/building.md#checking-a-bundle).
 #
 # - bundle.manifest (check_manifest.cmake): the manifest and the CMake package agree with this
-#   build's labels and versions, the files that the Praenora runtime's finders look for exist, and
-#   the license files that the manifest lists exist.
+#   build's labels and versions, the files that the Praenora runtime's finders look for exist, the
+#   license files that the manifest lists exist, and the bundle neither holds nor needs Python.
 # - bundle.consumer (run_consumer.cmake): a project outside this build finds the bundle through
-#   find_package(PraenoraRuntimeDeps), finds json-schema-validator, nlohmann/json, jsoncons,
-#   libRoadRunner and libAntimony as the runtime does, and runs a program that compares the
-#   versions the libraries report with the bundle's, converts an Antimony model to SBML, simulates
-#   it with libRoadRunner and validates JSON documents against a schema with json-schema-validator
-#   and against a JSON Schema 2020-12 with jsoncons.
+#   find_package(PraenoraRuntimeDeps), finds libRoadRunner and libAntimony as the runtime does and
+#   the other libraries by their CMake packages, and runs a program that compares the versions the
+#   libraries report with the bundle's, converts an Antimony model to SBML, simulates it with
+#   libRoadRunner, validates JSON documents against a schema with json-schema-validator and against
+#   a JSON Schema 2020-12 with jsoncons, and computes eigenvalues with Eigen. A second program
+#   writes and reads zarr v3 arrays with TensorStore, in and outside transactions, and computes with
+#   Eigen on an array that it read.
 
 add_test(NAME bundle.manifest
     COMMAND "${CMAKE_COMMAND}"
@@ -37,4 +39,7 @@ add_test(NAME bundle.consumer
         "-DOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
 
-set_tests_properties(bundle.manifest bundle.consumer PROPERTIES LABELS bundle)
+# A test that hangs, with every process it started, is ended after 15 minutes; CTest has no time
+# limit by default. In the GitHub Actions workflow, bundle.manifest has taken up to 288 seconds
+# (windows-x64-debug).
+set_tests_properties(bundle.manifest bundle.consumer PROPERTIES LABELS bundle TIMEOUT 900)

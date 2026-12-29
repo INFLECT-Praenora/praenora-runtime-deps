@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.24)
 
 # The macOS deployment target of every dependency. It is a cache default set before project(), as
 # in the Praenora runtime; 14.0 is the target of the upstream release binaries the runtime was
-# verified with (docs/outputs.md#platform-and-compiler-labels).
+# verified with (docs/outputs.md#names).
 set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING
     "Minimum macOS version of the dependencies (macOS only)")
 
 project(praenora_runtime_deps
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Build dependencies of the Praenora runtime"
     HOMEPAGE_URL "https://github.com/INFLECT-Praenora/praenora-runtime-deps"
     LANGUAGES C CXX)
