@@ -128,6 +128,11 @@ docs/                     building.md (developer guide), outputs.md (layout, nam
   together with its dependencies, to the versions that TensorStore names. The runtime accepts
   libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and exactly the jsoncons version it
   pins; check its finders before moving past them.
+- **TensorStore's version.** Keep it equal to the version of the Python package `tensorstore` in
+  [praenora-runtime-pyenv](https://github.com/INFLECT-Praenora/praenora-runtime-pyenv), so that the
+  C++ and Python modules of the Praenora runtime get the same behavior: a change of the version in
+  one repository needs the matching change in the other. praenora-runtime-pyenv does not hold the
+  package yet ([issue 11](https://github.com/INFLECT-Praenora/praenora-runtime-pyenv/issues/11)).
 - **Licenses.** This repository's files are under the MIT license (`LICENSE`). The libraries keep
   their upstream licenses: each component's license files are listed in
   `cmake/PraenoraDepsVersions.cmake` and copied into the bundle's `licenses/`. A text that a
