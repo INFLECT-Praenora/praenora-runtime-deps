@@ -66,3 +66,7 @@
 	path = external/zstd
 	url = https://github.com/facebook/zstd.git
 	shallow = true
+[submodule "external/eigen"]
+	path = external/eigen
+	url = https://gitlab.com/libeigen/eigen.git
+	shallow = true

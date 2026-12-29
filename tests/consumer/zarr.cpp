@@ -8,10 +8,14 @@
 // 4. checks that writes in an isolated transaction reach the file system with the commit only, and
 //    not at all when the transaction is aborted or dropped,
 // 5. checks that an array bound to a transaction refuses writes once the transaction has ended, and
-//    cannot leave the transaction before, and
+//    cannot leave the transaction before,
 // 6. checks that a missing array, a driver outside the bundle, a write to an array opened for
-//    reading and an atomic transaction that writes to an array are refused with an error status.
+//    reading and an atomic transaction that writes to an array are refused with an error status,
+//    and
+// 7. computes with Eigen on an array read from a store, and on its transpose, without a copy
+//    (matrix.cpp).
 // It prints one line per check and returns the number of failed checks.
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -35,6 +39,8 @@
 #include <tensorstore/transaction.h>
 #include <tensorstore/util/result.h>
 #include <tensorstore/util/status.h>
+
+#include "matrix.h"
 
 #if defined(_WIN32)
 #define PRAENORA_DEPS_EXPORT __declspec(dllexport)
@@ -273,6 +279,42 @@ void check_refusals(const fs::path& directory) {
     }
 }
 
+// Whether the last of the eigenvalues is `largest` and the others are 0.
+bool has_one_variance(const std::vector<double>& variances, double largest) {
+    if (variances.size() != static_cast<std::size_t>(kSize)) {
+        return false;
+    }
+    for (std::size_t i = 0; i + 1 < variances.size(); ++i) {
+        if (std::fabs(variances[i]) > 1e-9) {
+            return false;
+        }
+    }
+    return std::fabs(variances.back() - largest) <= 1e-9;
+}
+
+// The values are 1 + (8 i + j) / 4. The 8 columns differ by constants, so that every element of
+// their covariance matrix is the variance of 2 i, 24, and its eigenvalues are 0 and 8 * 24. For the
+// rows it is the variance of j / 4, 0.375.
+void check_matrix(const fs::path& path) {
+    auto store = open(spec(path), ts::OpenMode::open);
+    if (!check_status(store.status(), "matrix: an array is opened")) {
+        return;
+    }
+    auto read = ts::Read<ts::zero_origin>(*store).result();
+    if (!check_status(read.status(), "matrix: it is read")) {
+        return;
+    }
+    constexpr auto element = static_cast<ts::Index>(sizeof(double));
+    const ts::Index row_stride = read->byte_strides()[0] / element;
+    const ts::Index column_stride = read->byte_strides()[1] / element;
+    check(has_one_variance(
+              principal_variances(read->data(), kSize, kSize, row_stride, column_stride), 192),
+          "matrix: Eigen computes with the array in place");
+    check(has_one_variance(
+              principal_variances(read->data(), kSize, kSize, column_stride, row_stride), 3),
+          "matrix: Eigen computes with its transpose in place");
+}
+
 }  // namespace
 
 extern "C" PRAENORA_DEPS_EXPORT int check_zarr(const char* directory) {
@@ -282,6 +324,7 @@ extern "C" PRAENORA_DEPS_EXPORT int check_zarr(const char* directory) {
         check_parts(root / "blosc_lz4");
         check_transactions(root / "transaction");
         check_refusals(root);
+        check_matrix(root / "bytes");
     } catch (const std::exception& error) {
         check(false, std::string("exception: ") + error.what());
     }

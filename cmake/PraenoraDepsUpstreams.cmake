@@ -2,7 +2,7 @@
 #
 # Order: LLVM and libroadrunner-deps first, then libRoadRunner (which needs both) and libAntimony
 # (which needs libroadrunner-deps); nlohmann/json, then json-schema-validator (which needs it);
-# jsoncons, which needs none of them; TensorStore, which needs nlohmann/json.
+# jsoncons and Eigen, which need none of them; TensorStore, which needs nlohmann/json.
 # Each project installs into a directory of the bundle during the build; the bundle is
 # CMAKE_INSTALL_PREFIX:
 #
@@ -12,6 +12,7 @@
 #   <bundle>/antimony                libAntimony
 #   <bundle>/json-schema-validator   json-schema-validator and nlohmann/json
 #   <bundle>/jsoncons                jsoncons
+#   <bundle>/eigen                   Eigen
 #   <bundle>/tensorstore             TensorStore with the zarr3 driver, and the libraries it needs
 #                                    (PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES)
 #
@@ -49,6 +50,7 @@ foreach(_praenora_deps_marker IN ITEMS
         "nlohmann-json/CMakeLists.txt"
         "json-schema-validator/CMakeLists.txt"
         "jsoncons/CMakeLists.txt"
+        "eigen/CMakeLists.txt"
         "tensorstore/CMakeLists.txt"
         "abseil-cpp/CMakeLists.txt"
         "c-blosc/blosc/blosc.h"
@@ -261,6 +263,29 @@ _praenora_deps_add_upstream(json-schema-validator "${PRAENORA_DEPS_JSON_PREFIX}"
 _praenora_deps_add_upstream(jsoncons "${CMAKE_INSTALL_PREFIX}/jsoncons"
     ARGS
         "-DJSONCONS_BUILD_TESTS:BOOL=OFF")
+
+# Eigen: header-only; the headers, those under unsupported/ among them, and the CMake package
+# (share/eigen3/cmake), into a directory of its own.
+#
+# - EIGEN_BUILD_TESTING, _BLAS, _LAPACK, _DOC and _DEMOS are on by default. The bundle needs none of
+#   them. BLAS and LAPACK are libraries with the interfaces of these names, which Eigen itself does
+#   not use.
+# - EIGEN_BUILD_PKGCONFIG: eigen3.pc names the bundle's directory by its absolute path, which is
+#   wrong once the bundle is moved. Eigen does not write it on Windows.
+# - EIGEN_PRERELEASE_VERSION: Eigen's build writes the installed header Eigen/Version anew. Without
+#   a value for this variable, the header says 5.0.1-dev, although the sources are the release's.
+# - CMAKE_EXPORT_PACKAGE_REGISTRY: Eigen's build turns it on, and then registers its build tree in
+#   the user's CMake package registry, outside this repository.
+_praenora_deps_add_upstream(eigen "${CMAKE_INSTALL_PREFIX}/eigen"
+    ARGS
+        "-DEIGEN_BUILD_TESTING:BOOL=OFF"
+        "-DEIGEN_BUILD_BLAS:BOOL=OFF"
+        "-DEIGEN_BUILD_LAPACK:BOOL=OFF"
+        "-DEIGEN_BUILD_DOC:BOOL=OFF"
+        "-DEIGEN_BUILD_DEMOS:BOOL=OFF"
+        "-DEIGEN_BUILD_PKGCONFIG:BOOL=OFF"
+        "-DEIGEN_PRERELEASE_VERSION:STRING="
+        "-DCMAKE_EXPORT_PACKAGE_REGISTRY:BOOL=OFF")
 
 # TensorStore: the libraries for the parts of its API that need no other dependency, the zarr3
 # driver and the key-value store for local files. Its CMake build, which it generates from its Bazel

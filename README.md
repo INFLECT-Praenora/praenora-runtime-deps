@@ -1,16 +1,15 @@
 # praenora-runtime-deps
 
-Builds dependencies of the
-[Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) from source: LLVM 13,
-libRoadRunner 2.11 with its dependency set libroadrunner-deps, libAntimony 3.3,
-json-schema-validator 2.4 with the nlohmann/json it is compiled against, jsoncons 1.10, the
-JSON Schema validator that replaces json-schema-validator in the runtime, and TensorStore 0.1 with
-its driver for zarr v3 arrays on local file systems. The upstream sources are
-git submodules under `external/`. The build produces a bundle: one directory, and optionally one
-archive, that holds the installations in the layout the Praenora runtime's build expects, with the
-libraries' license files, a manifest and a CMake package that state the bundle's version, platform
-and compiler. GitHub Actions builds the bundles for Linux x86-64, macOS arm64 and Windows x86-64,
-and releases of this repository publish them for automated builds of the runtime
+Builds dependencies of the [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime)
+from source: LLVM 13, libRoadRunner 2.11 with its dependency set libroadrunner-deps, libAntimony
+3.3, json-schema-validator 2.4 with the nlohmann/json it is compiled against, jsoncons 1.10, the
+JSON Schema validator that replaces json-schema-validator in the runtime, Eigen 5.0 for linear
+algebra, and TensorStore 0.1 with its driver for zarr v3 arrays on local file systems. The upstream
+sources are git submodules under `external/`. The build produces a bundle: one directory, and
+optionally one archive, that holds the installations in the layout the Praenora runtime's build
+expects, with the libraries' license files, a manifest and a CMake package that state the bundle's
+version, platform and compiler. GitHub Actions builds the bundles for Linux x86-64, macOS arm64 and
+Windows x86-64, and releases of this repository publish them for automated builds of the runtime
 ([docs/releasing.md](docs/releasing.md)).
 
 | Component | Upstream | Pinned | Bundle directory |
@@ -22,6 +21,7 @@ and releases of this repository publish them for automated builds of the runtime
 | nlohmann/json 3.12.0 | [nlohmann/json](https://github.com/nlohmann/json) | `v3.12.0` | `json-schema-validator/` |
 | json-schema-validator 2.4.1 | [pboettch/json-schema-validator](https://github.com/pboettch/json-schema-validator) | `2.4.1` | `json-schema-validator/` |
 | jsoncons 1.10.0 | [danielaparker/jsoncons](https://github.com/danielaparker/jsoncons) | `v1.10.0` | `jsoncons/` |
+| Eigen 5.0.1 | [libeigen/eigen](https://gitlab.com/libeigen/eigen) | `5.0.1` | `eigen/` |
 | TensorStore 0.1.87 | [google/tensorstore](https://github.com/google/tensorstore) | `v0.1.87` | `tensorstore/` |
 
 TensorStore's libraries hold nine dependencies, at the versions that TensorStore names:
@@ -82,6 +82,13 @@ runtime does not use TensorStore yet. In the GitHub Actions workflow, the build 
 checks pass for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`.
 `windows-x64-debug` with TensorStore builds there, but its checks are not yet verified
 ([docs/building.md](docs/building.md#platform-notes)).
+
+The bundle with Eigen (0.4.0) is verified on macOS arm64 with AppleClang 17
+(`macos-arm64-release`): the build, the bundle's checks, which compute with Eigen on an array that
+TensorStore read, and a Debug build of the Praenora runtime with both providers against an unpacked
+copy of the archive. Of the runtime's 1894 tests, none fails and one is skipped, which needs a
+checkout of another repository. The runtime does not use Eigen yet. The other presets are not yet
+verified with Eigen.
 
 ## Documentation
 

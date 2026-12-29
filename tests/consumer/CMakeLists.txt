@@ -2,7 +2,7 @@
 #
 # It finds the bundle as the Praenora runtime's build can: find_package(PraenoraRuntimeDeps), then
 # json-schema-validator, nlohmann/json, jsoncons (exactly the bundle's version, as the runtime
-# requests it) and TensorStore (likewise) by their packages, which must come from the bundle,
+# requests it), Eigen and TensorStore (likewise) by their packages, which must come from the bundle,
 # libRoadRunner's CMake package and the packages its static library links, and libAntimony and
 # SBMLNetwork by header and library, all through PraenoraRuntimeDeps_PREFIX_PATH, under the names
 # the upstream builds give them on each platform. It links one program against all of them,
@@ -11,7 +11,7 @@
 #
 # TensorStore is linked into a shared library of its own (zarr.cpp) that a second program loads, as
 # the runtime's service providers link their engines. It is not in the first program because
-# libroadrunner-deps holds another zlib.
+# libroadrunner-deps holds another zlib. Eigen, which is header-only, is in both (matrix.cpp).
 
 cmake_minimum_required(VERSION 3.24)
 project(praenora_deps_consumer LANGUAGES C CXX)
@@ -21,15 +21,17 @@ message(STATUS "PraenoraRuntimeDeps ${PraenoraRuntimeDeps_VERSION} at ${Praenora
     "(${PraenoraRuntimeDeps_PACKAGE_NAME})")
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 
-# json-schema-validator, nlohmann/json, jsoncons and TensorStore, from the bundle and of the
+# json-schema-validator, nlohmann/json, jsoncons, Eigen and TensorStore, from the bundle and of the
 # bundle's versions.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
 find_package(jsoncons ${PraenoraRuntimeDeps_JSONCONS_VERSION} EXACT CONFIG REQUIRED)
+find_package(Eigen3 ${PraenoraRuntimeDeps_EIGEN_VERSION} EXACT CONFIG REQUIRED)
 find_package(tensorstore ${PraenoraRuntimeDeps_TENSORSTORE_VERSION} EXACT CONFIG REQUIRED)
 foreach(pair IN ITEMS "nlohmann_json|NLOHMANN_JSON|JSON_SCHEMA_VALIDATOR"
                       "nlohmann_json_schema_validator|JSON_SCHEMA_VALIDATOR|JSON_SCHEMA_VALIDATOR"
-                      "jsoncons|JSONCONS|JSONCONS" "tensorstore|TENSORSTORE|TENSORSTORE")
+                      "jsoncons|JSONCONS|JSONCONS" "Eigen3|EIGEN|EIGEN"
+                      "tensorstore|TENSORSTORE|TENSORSTORE")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 package)
     list(GET pair 1 variable)
@@ -104,13 +106,14 @@ if(WIN32)
         INTERFACE_COMPILE_DEFINITIONS LIB_EXPORTS)
 endif()
 
-add_executable(praenora_deps_consumer consumer.cpp unattended.cpp)
+add_executable(praenora_deps_consumer consumer.cpp matrix.cpp unattended.cpp)
 target_compile_features(praenora_deps_consumer PRIVATE cxx_std_17)
 target_include_directories(praenora_deps_consumer PRIVATE
     "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}/include")
 target_link_libraries(praenora_deps_consumer PRIVATE
     consumer::antimony roadrunner-static::roadrunner-static
-    nlohmann_json_schema_validator::validator nlohmann_json::nlohmann_json jsoncons::jsoncons)
+    nlohmann_json_schema_validator::validator nlohmann_json::nlohmann_json jsoncons::jsoncons
+    Eigen3::Eigen)
 target_compile_definitions(praenora_deps_consumer PRIVATE
     "EXPECTED_LLVM=\"${PraenoraRuntimeDeps_LLVM_VERSION}\""
     "EXPECTED_ROADRUNNER=\"${PraenoraRuntimeDeps_ROADRUNNER_VERSION}\""
@@ -118,20 +121,21 @@ target_compile_definitions(praenora_deps_consumer PRIVATE
     "EXPECTED_LIBSBML=\"${PraenoraRuntimeDeps_LIBSBML_VERSION}\""
     "EXPECTED_SBMLNETWORK=\"${PraenoraRuntimeDeps_SBMLNETWORK_VERSION}\""
     "EXPECTED_NLOHMANN_JSON=\"${PraenoraRuntimeDeps_NLOHMANN_JSON_VERSION}\""
-    "EXPECTED_JSONCONS=\"${PraenoraRuntimeDeps_JSONCONS_VERSION}\"")
+    "EXPECTED_JSONCONS=\"${PraenoraRuntimeDeps_JSONCONS_VERSION}\""
+    "EXPECTED_EIGEN=\"${PraenoraRuntimeDeps_EIGEN_VERSION}\"")
 
 # praenora_deps_add_zarr_consumer(<name>): the program <name> and the shared library <name>_library
-# that links TensorStore. The language settings are the runtime's; tensorstore::all_drivers raises
-# the standard to C++20, which TensorStore's headers need.
+# that links TensorStore and uses Eigen. The language settings are the runtime's;
+# tensorstore::all_drivers raises the standard to C++20, which TensorStore's headers need.
 function(praenora_deps_add_zarr_consumer name)
-    add_library(${name}_library SHARED zarr.cpp)
+    add_library(${name}_library SHARED zarr.cpp matrix.cpp)
     set_target_properties(${name}_library PROPERTIES
         CXX_STANDARD 17
         CXX_STANDARD_REQUIRED ON
         CXX_EXTENSIONS OFF
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
-    target_link_libraries(${name}_library PRIVATE tensorstore::all_drivers)
+    target_link_libraries(${name}_library PRIVATE tensorstore::all_drivers Eigen3::Eigen)
     # The visibility settings do not apply to the code of the static libraries. As in the runtime's
     # providers, an export list keeps their symbols inside the library.
     if(APPLE)
