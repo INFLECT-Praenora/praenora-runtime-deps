@@ -9,12 +9,13 @@ This repository builds dependencies of the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) from source and packages
 them as a bundle that the runtime's build consumes: LLVM 13, libRoadRunner 2.11 with
 libroadrunner-deps, and libAntimony 3.3, which the runtime's `roadrunner` and `antimony` service
-providers link statically, json-schema-validator 2.4 with the nlohmann/json 3.12 it is
-compiled against, which every build of the runtime links, jsoncons 1.10, the header-only JSON
-Schema validator that replaces json-schema-validator in the runtime, and TensorStore 0.1 with its
-zarr3 driver and local file storage, for a runtime service that stores zarr v3 arrays. The upstream
-sources are git submodules; this repository holds only the build, the packaging, the checks, the
-workflow that builds and releases the bundles, and the documentation.
+providers link statically, json-schema-validator 2.4 with the nlohmann/json 3.12 it is compiled
+against, which every build of the runtime links, jsoncons 1.10, the header-only JSON Schema
+validator that replaces json-schema-validator in the runtime, TensorStore 0.1 with its zarr3 driver
+and local file storage, for a runtime service that stores zarr v3 arrays, and Eigen 5.0,
+header-only, for linear algebra on such arrays in C++. The upstream sources are git submodules; this
+repository holds only the build, the packaging, the checks, the workflow that builds and releases
+the bundles, and the documentation.
 
 The bundle's layout matches what the Praenora runtime's finders expect, so the runtime builds
 against it without changes. Producing bundles that the runtime can consume takes priority over
@@ -35,13 +36,18 @@ four bundles; the Praenora runtime's workflow builds the runtime with both provi
 and its tests pass on each platform. The presets `linux-x64-debug` and `macos-arm64-debug` are not
 yet verified.
 
-The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`):
-the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
-against an unpacked copy of the archive, in which none of the runtime's tests fails. The runtime
-does not use TensorStore yet. In the GitHub Actions workflow, the build and the bundle's checks pass
-for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`. `windows-x64-debug` with
-TensorStore builds there, but its checks are not yet verified
+The bundle with TensorStore, before Eigen was added to it, is verified on Linux x86-64 with GCC 13
+(`linux-x64-release`): the build, the bundle's checks, and a Debug build of the Praenora runtime
+with both providers against an unpacked copy of the archive, in which none of the runtime's tests
+fails. The runtime does not use TensorStore yet. In the GitHub Actions workflow, the build and the
+bundle's checks pass for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`.
+`windows-x64-debug` with TensorStore builds there, but its checks are not yet verified
 ([docs/building.md](docs/building.md#platform-notes)).
+
+The bundle with TensorStore and Eigen (0.3.0) is verified on macOS arm64 with AppleClang 17
+(`macos-arm64-release`): the build, the bundle's checks, and a Debug build of the Praenora runtime
+with both providers against an unpacked copy of the archive, in which none of the runtime's tests
+fails. The runtime does not use Eigen yet. The other presets are not yet verified with Eigen.
 
 ## Setup and commands
 
@@ -87,9 +93,9 @@ tests/                    bundle.manifest (check_manifest.cmake) and bundle.cons
 external/                 submodules: llvm (sys-bio/llvm-13.x), libroadrunner-deps,
                           roadrunner, antimony (all from github.com/sys-bio), nlohmann-json
                           (nlohmann/json), json-schema-validator (pboettch/json-schema-validator),
-                          jsoncons (danielaparker/jsoncons), tensorstore (google/tensorstore) and
-                          its dependencies: abseil-cpp, c-blosc, half, lz4, re2, riegeli, snappy,
-                          zlib, zstd
+                          jsoncons (danielaparker/jsoncons), eigen (libeigen/eigen on gitlab.com),
+                          tensorstore (google/tensorstore) and its dependencies: abseil-cpp,
+                          c-blosc, half, lz4, re2, riegeli, snappy, zlib, zstd
 .github/workflows/
   build.yml               builds, checks and archives the bundles; drafts a release on request
 docs/                     building.md (developer guide), outputs.md (layout, names, versions,

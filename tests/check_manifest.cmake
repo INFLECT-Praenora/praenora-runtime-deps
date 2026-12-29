@@ -86,7 +86,7 @@ check_equal("compiler.label" "${value}" "${COMPILER_LABEL}")
 _json(value build_type)
 check_equal("build_type" "${value}" "${BUILD_TYPE}")
 foreach(component IN ITEMS llvm roadrunner antimony nlohmann-json json-schema-validator jsoncons
-                           tensorstore)
+                           eigen tensorstore)
     _json(value components ${component} version)
     if(value MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
         _report(TRUE "components.${component}.version is a version (${value})")
@@ -158,6 +158,9 @@ nlohmann_json_schema_validatorConfig.cmake"
         "jsoncons/include/jsoncons/json.hpp"
         "jsoncons/include/jsoncons_ext/jsonschema/jsonschema.hpp"
         "jsoncons/share/cmake/jsoncons/jsonconsConfig.cmake"
+        "eigen/include/eigen3/Eigen/Dense"
+        "eigen/include/eigen3/unsupported/Eigen/CXX11/Tensor"
+        "eigen/share/eigen3/cmake/Eigen3Config.cmake"
         "tensorstore/include/tensorstore/tensorstore.h"
         "tensorstore/include/absl/status/status.h"
         "tensorstore/include/riegeli/bytes/reader.h"
@@ -192,7 +195,8 @@ macro(check_licenses what)
 endmacro()
 check_licenses("source.licenses" source licenses)
 foreach(component IN ITEMS llvm libroadrunner-deps roadrunner antimony nlohmann-json
-                           json-schema-validator jsoncons tensorstore ${tensorstore_dependencies})
+                           json-schema-validator jsoncons eigen tensorstore
+                           ${tensorstore_dependencies})
     check_licenses("components.${component}.licenses" components ${component} licenses)
 endforeach()
 # The text that this repository adds, because the submodule does not hold it.

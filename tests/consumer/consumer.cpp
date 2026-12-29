@@ -1,11 +1,12 @@
 // The program of the test bundle.consumer. Linked against the bundle's libRoadRunner,
-// libAntimony, json-schema-validator and jsoncons, it
+// libAntimony, json-schema-validator, jsoncons and Eigen, it
 // 1. compares the versions the libraries report with the bundle's CMake package
 //    (EXPECTED_* definitions),
 // 2. converts an Antimony model of first-order decay to SBML with libAntimony, compiles it with
-//    libRoadRunner (LLVM) and simulates it, and compares the result with the exact solution, and
+//    libRoadRunner (LLVM) and simulates it, and compares the result with the exact solution,
 // 3. validates a valid and an invalid document against a JSON Schema with json-schema-validator,
-//    and against a JSON Schema 2020-12 with jsoncons.
+//    and against a JSON Schema 2020-12 with jsoncons, and
+// 4. computes the eigenvalues of a covariance matrix with Eigen (matrix.cpp).
 // It prints one line per check and exits with 1 if any check fails.
 #include <antimony_api.h>
 #include <jsoncons/json.hpp>
@@ -22,7 +23,9 @@
 #include <cstdio>
 #include <exception>
 #include <string>
+#include <vector>
 
+#include "matrix.h"
 #include "unattended.h"
 
 namespace {
@@ -66,6 +69,7 @@ int main() {
                       std::to_string(JSONCONS_VERSION_MINOR) + "." +
                       std::to_string(JSONCONS_VERSION_PATCH),
                   EXPECTED_JSONCONS);
+    check_version("Eigen (headers)", eigen_version(), EXPECTED_EIGEN);
 
     const char* model =
         "model decay\n"
@@ -128,5 +132,13 @@ int main() {
     } catch (const std::exception& error) {
         check(false, std::string("jsoncons validates: ") + error.what());
     }
+
+    // Two equal columns with the variance 20/3: their covariance matrix has the eigenvalues 0 and
+    // 40/3.
+    const std::vector<double> matrix = {0, 0, 2, 2, 4, 4, 6, 6};
+    const std::vector<double> variances = principal_variances(matrix.data(), 4, 2, 2, 1);
+    check(variances.size() == 2 && std::fabs(variances[0]) <= 1e-12 &&
+              std::fabs(variances[1] - 40.0 / 3.0) <= 1e-12,
+          "Eigen computes the eigenvalues of a covariance matrix");
     return failures == 0 ? 0 : 1;
 }

@@ -29,7 +29,8 @@ set(PRAENORA_DEPS_MANIFEST_VERSION 1)
 set(PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES abseil-cpp c-blosc half lz4 re2 riegeli snappy zlib zstd)
 
 set(PRAENORA_DEPS_COMPONENTS llvm libroadrunner-deps roadrunner antimony nlohmann-json
-    json-schema-validator jsoncons tensorstore ${PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES})
+    json-schema-validator jsoncons eigen tensorstore
+    ${PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES})
 
 # The length of the longest path of an object file that the upstream builds write below the work
 # directory (build/<preset>/work), counted with the extension .obj. It is SUNDIALS'
@@ -110,6 +111,30 @@ set(PRAENORA_DEPS_jsoncons_LICENSES
     include/jsoncons/utility/detail/grisu3.hpp
     include/jsoncons_ext/bson/bson_decimal128.hpp
     include/jsoncons_ext/bson/bson_oid.hpp)
+
+# Eigen: header-only linear algebra. COPYING.README says which license applies: MPL 2.0, and for
+# some files those of the other COPYING files (its LICENSE is the text of COPYING.MPL2 again). Seven
+# headers carry the terms of code they include, which no COPYING file holds: BSD-style (Half.h:
+# Fabian Giesen; AlignedBox.h: Open Source Robotics Foundation; lapacke.h: Intel) and other
+# permissive terms (InverseSize4.h: Intel; Eigen_Colamd.h: COLAMD; SparseColEtree.h: SuperLU, the
+# same as in the headers of SparseLU; SpecialFunctionsImpl.h: the permission of the author of
+# Cephes, the same as in BesselFunctionsImpl.h).
+set(PRAENORA_DEPS_eigen_REPOSITORY "https://gitlab.com/libeigen/eigen")
+set(PRAENORA_DEPS_eigen_REF "5.0.1")
+set(PRAENORA_DEPS_eigen_VERSION "5.0.1")
+set(PRAENORA_DEPS_eigen_LICENSES
+    COPYING.README
+    COPYING.MPL2
+    COPYING.APACHE
+    COPYING.BSD
+    COPYING.MINPACK
+    Eigen/src/Core/arch/Default/Half.h
+    Eigen/src/Geometry/AlignedBox.h
+    Eigen/src/LU/arch/InverseSize4.h
+    Eigen/src/OrderingMethods/Eigen_Colamd.h
+    Eigen/src/SparseCore/SparseColEtree.h
+    Eigen/src/misc/lapacke.h
+    unsupported/Eigen/src/SpecialFunctions/SpecialFunctionsImpl.h)
 
 # TensorStore: the zarr v3 driver for local file systems. Its CMake build states no version, so the
 # version of its package is the one here; the commit is what identifies the sources. LICENSE also

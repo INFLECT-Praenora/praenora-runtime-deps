@@ -52,10 +52,10 @@ Each preset builds one configuration for one platform into `build/<preset>` and 
 |---|---|---|---|
 | `macos-arm64-release` | macOS arm64 | Release | Verified |
 | `macos-arm64-debug` | macOS arm64 | Debug | Not yet verified |
-| `linux-x64-release` | Linux x86-64 | Release | Verified |
+| `linux-x64-release` | Linux x86-64 | Release | Verified without Eigen |
 | `linux-x64-debug` | Linux x86-64 | Debug | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | Release | Verified |
-| `windows-x64-debug` | Windows x86-64 | Debug | Verified without TensorStore |
+| `windows-x64-release` | Windows x86-64 | Release | Verified without Eigen |
+| `windows-x64-debug` | Windows x86-64 | Debug | Verified without TensorStore and Eigen |
 
 GitHub Actions builds and checks `linux-x64-release`, `macos-arm64-release`, `windows-x64-release`
 and `windows-x64-debug` for every pull request to `main`, on fixed runner images
@@ -100,7 +100,8 @@ submodule. Every upstream build gets the same compilers, build type, architectur
 target, position-independent code (the Praenora runtime links the static libraries into shared
 provider libraries) and the library directory `lib`. CMake's user package registry is not
 searched, so packages registered on the build machine are not found, and installation messages
-name only the files that changed.
+name only the files that changed, and Eigen's header `Eigen/Version`, which each installation of
+Eigen writes twice.
 
 1. **LLVM** (`external/llvm`, the `llvm` directory of sys-bio's LLVM 13 fork) installs into
    `<bundle>/llvm`. The pinned commit is the head of the fork's branch `release/13.x`: the tag
@@ -130,21 +131,32 @@ name only the files that changed.
 7. **jsoncons** (`external/jsoncons`), header-only, installs its headers and its CMake package
    into `<bundle>/jsoncons` with its defaults and without its tests. It does not use
    nlohmann/json.
-8. **TensorStore** (`external/tensorstore`) is built with the sources of nine other submodules,
+8. **Eigen** (`external/eigen`), header-only, installs its headers and its CMake package into
+   `<bundle>/eigen`. These options differ from its defaults:
+   - `EIGEN_BUILD_TESTING`, `EIGEN_BUILD_BLAS`, `EIGEN_BUILD_LAPACK`, `EIGEN_BUILD_DOC` and
+     `EIGEN_BUILD_DEMOS` are off, because the bundle needs only the headers. Eigen does not use the
+     BLAS and LAPACK libraries that its build offers.
+   - `EIGEN_BUILD_PKGCONFIG` is off: `eigen3.pc` names the bundle's directory by its absolute path,
+     which is wrong once the bundle is moved.
+   - `EIGEN_PRERELEASE_VERSION` is empty. Eigen's build writes the installed header `Eigen/Version`
+     anew, and without this value the header gives the version of the release as `5.0.1-dev`.
+   - `CMAKE_EXPORT_PACKAGE_REGISTRY` is off. Otherwise Eigen's build registers its build tree in the
+     user's CMake package registry (`~/.cmake/packages`, or the registry on Windows).
+9. **TensorStore** (`external/tensorstore`) is built with the sources of nine other submodules,
    against the nlohmann/json above, and installs into `<bundle>/tensorstore`
    ([TensorStore](#tensorstore)).
-9. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
-   reads the versions the installed files report and stops when one of LLVM, libRoadRunner,
-   libAntimony, nlohmann/json, json-schema-validator, jsoncons and TensorStore differs from
-   [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), or when an object
-   file path below `build/<preset>/work` is longer than `PRAENORA_DEPS_LONGEST_OBJECT_PATH` there
-   (on Windows, configuration checks the build tree's path with that length,
-   [Platform notes](#platform-notes)).
-   It records the commit of this repository and of each submodule, copies this repository's
-   `LICENSE` and the license files that `cmake/PraenoraDepsVersions.cmake` lists for each
-   component, from its submodule or from this repository's `licenses/`, into the bundle's
-   `licenses/` (and stops when one is missing), and writes the manifest
-   `praenora-runtime-deps.json` and the CMake package `PraenoraRuntimeDeps` into the bundle.
+10. **The bundle step** ([`cmake/PraenoraDepsBundle.cmake`](../cmake/PraenoraDepsBundle.cmake))
+    reads the versions the installed files report and stops when one of LLVM, libRoadRunner,
+    libAntimony, nlohmann/json, json-schema-validator, jsoncons, Eigen and TensorStore differs from
+    [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), or when an object
+    file path below `build/<preset>/work` is longer than `PRAENORA_DEPS_LONGEST_OBJECT_PATH` there
+    (on Windows, configuration checks the build tree's path with that length,
+    [Platform notes](#platform-notes)).
+    It records the commit of this repository and of each submodule, copies this repository's
+    `LICENSE` and the license files that `cmake/PraenoraDepsVersions.cmake` lists for each
+    component, from its submodule or from this repository's `licenses/`, into the bundle's
+    `licenses/` (and stops when one is missing), and writes the manifest
+    `praenora-runtime-deps.json` and the CMake package `PraenoraRuntimeDeps` into the bundle.
 
 The target `package` builds everything, then archives the bundle with CPack
 ([`cmake/PraenoraDepsPackage.cmake`](../cmake/PraenoraDepsPackage.cmake)).
@@ -228,9 +240,10 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   Inno Setup installer, `libRoadRunner-python-2.7-win32-full-setup.iss`.
 - `bundle.consumer` configures and builds [`tests/consumer`](../tests/consumer), a project that
   finds the bundle through `find_package(PraenoraRuntimeDeps)` with the bundle as its only prefix,
-  finds json-schema-validator, nlohmann/json and jsoncons (and checks that they come from the
-  bundle; jsoncons at exactly the bundle's version, as the Praenora runtime requests it),
-  libRoadRunner and libAntimony as the runtime does, and links them into one program.
+  finds json-schema-validator, nlohmann/json, jsoncons, Eigen and TensorStore (and checks that they
+  come from the bundle; the last three at exactly the bundle's version, as the Praenora runtime
+  requests jsoncons), libRoadRunner and libAntimony as the runtime does, and links them, without
+  TensorStore, into one program.
   Before libSBML's package, it sets `EXPAT_LIBRARY` and `EXPAT_INCLUDE_DIR` from expat's package,
   as libRoadRunner's and libAntimony's builds do
   ([outputs.md](outputs.md#windows-library-names)). On Windows, it compiles the program with
@@ -240,7 +253,8 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   The program compares the versions the libraries report with the bundle's, converts an Antimony
   model to SBML and simulates it with libRoadRunner against the exact solution, and validates a
   valid and an invalid document against a JSON Schema with json-schema-validator, and against a
-  JSON Schema 2020-12 with jsoncons. The project also checks that the bundle's version file
+  JSON Schema 2020-12 with jsoncons, and computes the eigenvalues of a covariance matrix with
+  Eigen. The project also checks that the bundle's version file
   refuses a newer version, another operating system, another architecture and, on macOS, an
   older deployment target.
 
@@ -252,7 +266,8 @@ of a dependency and would stop at those of GoogleTest: they name Abseil's reposi
   transaction are on disk after the commit only, and not at all when the transaction is aborted or
   dropped; that an array bound to a transaction cannot leave it before it ends, and refuses writes
   after; and that a missing array, a driver outside the bundle, a write to an array opened for
-  reading and an atomic transaction that writes to an array are refused with an error. On Linux and
+  reading and an atomic transaction that writes to an array are refused with an error. It also
+  computes with Eigen on an array that it read, and on its transpose, without a copy. On Linux and
   macOS, a third program does the same with assertions compiled in (without `NDEBUG`), as in a
   Debug build of the runtime.
 
@@ -302,6 +317,8 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    release that names another version than the Praenora runtime pins needs a decision first. When
    the API has a new library, add its target to `PRAENORA_DEPS_TENSORSTORE_TARGETS`; the headers in
    the directories of the public API are installed whether or not their library is built.
+   For Eigen, use the tag of a release. A header can state the license of code that it includes;
+   the list of its license files names those whose terms no `COPYING` file holds.
 3. Update the repository, tag and version of each changed component in
    `cmake/PraenoraDepsVersions.cmake`, and raise the bundle's version in `CMakeLists.txt`
    ([outputs.md](outputs.md#versions)). Check the component's license files: the list
@@ -315,7 +332,7 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
 4. Build and check the bundle, then build and test the Praenora runtime against it. The runtime
    accepts libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and the runtime that
    validates with jsoncons requires the jsoncons version it pins, exactly; another release needs a
-   change in the runtime first. The runtime does not use TensorStore yet.
+   change in the runtime first. The runtime does not use TensorStore or Eigen yet.
 5. Update the tables in [README.md](../README.md) and the versions named in these documents, then
    stage the submodule and the files together:
    `git add external/roadrunner cmake/PraenoraDepsVersions.cmake CMakeLists.txt README.md docs`.
