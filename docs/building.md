@@ -52,10 +52,10 @@ Each preset builds one configuration for one platform into `build/<preset>` and 
 |---|---|---|---|
 | `macos-arm64-release` | macOS arm64 | Release | Verified |
 | `macos-arm64-debug` | macOS arm64 | Debug | Not yet verified |
-| `linux-x64-release` | Linux x86-64 | Release | Verified without Eigen |
+| `linux-x64-release` | Linux x86-64 | Release | Verified |
 | `linux-x64-debug` | Linux x86-64 | Debug | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | Release | Verified without Eigen |
-| `windows-x64-debug` | Windows x86-64 | Debug | Verified without TensorStore and Eigen |
+| `windows-x64-release` | Windows x86-64 | Release | Verified |
+| `windows-x64-debug` | Windows x86-64 | Debug | Verified |
 
 GitHub Actions builds and checks `linux-x64-release`, `macos-arm64-release`, `windows-x64-release`
 and `windows-x64-debug` for every pull request to `main`, on fixed runner images
@@ -302,9 +302,9 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
 2. Use the versions upstream uses together: libRoadRunner's release workflow
    (`.github/workflows/main.yml` in its repository) names the libroadrunner-deps and llvm-13.x
    releases it builds against (`libroadrunner_deps_release_version`, `llvm_release_version`).
-   For json-schema-validator, nlohmann/json and jsoncons, use the commits that the Praenora
-   runtime pins for its fetched dependencies (`cmake/PraenoraDependencies.cmake` in its
-   repository).
+   For nlohmann/json and jsoncons, use the commits that the Praenora runtime pins for its fetched
+   dependencies (`cmake/PraenoraDependencies.cmake` in its repository). json-schema-validator stays
+   at the commit that the runtime pinned before it validated with jsoncons.
    When a release's tag does not compile with a supported compiler and the upstream branch of
    that release holds the fix, pin the branch's commit and record the name that
    `git describe --tags` gives it as its tag, as for LLVM (`v13.1-6-g4cb21e5280cb` on
@@ -326,9 +326,9 @@ change together. For example, for a new libRoadRunner tag `v2.11.1`:
    and a new or changed license goes into the table in
    [outputs.md](outputs.md#licenses). A text that the submodule does not hold goes into
    `licenses/<component>/`, unchanged and from its owner, and into
-   `PRAENORA_DEPS_<component>_LICENSE_TEXTS`. When the build stops because an object file path is longer
-   than `PRAENORA_DEPS_LONGEST_OBJECT_PATH`, set it to the length the message names and update
-   the lengths in [Platform notes](#platform-notes) and in the workflow's comment.
+   `PRAENORA_DEPS_<component>_LICENSE_TEXTS`. When the build stops because an object file path is
+   longer than `PRAENORA_DEPS_LONGEST_OBJECT_PATH`, set it to the length the message names and
+   update the lengths in [Platform notes](#platform-notes) and in the workflow's comment.
 4. Build and check the bundle, then build and test the Praenora runtime against it. The runtime
    accepts libRoadRunner 2.11.x, LLVM 13 and libAntimony 3.3.x only, and the runtime that
    validates with jsoncons requires the jsoncons version it pins, exactly; another release needs a
@@ -343,16 +343,14 @@ working tree differs from its recorded commit (`modified`).
 
 ## Platform notes
 
-- **TensorStore** is verified with `linux-x64-release` (GCC 13 on Ubuntu 24.04), built locally and
-  on GitHub Actions, and with `macos-arm64-release` and `windows-x64-release` on GitHub Actions.
-  `windows-x64-debug` builds there, but `bundle.consumer` has not passed yet: `/RTC1` stopped it
-  when it read an array converted to another data type, because TensorStore copies an array of which
-  it assigned no element (`buffer_kinds` in `tensorstore/internal/nditerable_buffer_management.h`).
-  The copied values are not used. The C++ code of TensorStore's build is now compiled without the
-  part of `/RTC1` that reports this ([TensorStore](#tensorstore)), but the checks that follow in
-  `bundle.consumer` are not yet verified with `windows-x64-debug`. The header is not part of the
-  bundle, so code that a consumer compiles does not contain this copy. `bundle.consumer` compiles
-  its programs with `/RTC1`.
+- **TensorStore** is verified with `linux-x64-release`, `macos-arm64-release`,
+  `windows-x64-release` and `windows-x64-debug` on GitHub Actions. For `windows-x64-debug`, the C++
+  code of TensorStore's build is compiled without a part of `/RTC1` ([TensorStore](#tensorstore)).
+  With all of `/RTC1`, `bundle.consumer` stopped when it read an array converted to another data
+  type, because TensorStore copies an array of which it assigned no element (`buffer_kinds` in
+  `tensorstore/internal/nditerable_buffer_management.h`). The copied values are not used. The header
+  is not part of the bundle, so code that a consumer compiles does not contain this copy.
+  `bundle.consumer` compiles its programs with `/RTC1`, and passes.
 - **Symbolic links.** On Linux and macOS, the paths of the checkout and of the build tree must not
   contain a symbolic link, because the generator of TensorStore's build files fails with one.
   Configuration then stops and names the real path; run the commands there (`cd "$(pwd -P)"`).
@@ -363,7 +361,7 @@ working tree differs from its recorded commit (`modified`).
   `linux-x64-debug` is not yet verified. The bundle uses `lib`, never `lib64`, so its layout is
   the same on every distribution. The manifest names the distribution the bundle was built on
   (`platform.distribution`); a bundle runs on that distribution's C library version or a newer one.
-- **Windows.** The bundle without TensorStore is verified with both presets and Visual Studio 2022
+- **Windows.** The bundle is verified with both presets and Visual Studio 2022
   (toolset 143) on GitHub Actions. Run the presets from a Visual Studio 2022 developer command
   prompt for x64, which provides `cl` and Ninja. The bundle uses the shared C runtime library
   (`/MD`, or `/MDd` for Debug), as the Praenora runtime requires; libRoadRunner installs a `cmake`

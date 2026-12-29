@@ -83,9 +83,11 @@ set(PRAENORA_DEPS_antimony_VERSION "3.3.0")
 set(PRAENORA_DEPS_antimony_LICENSES LICENSE.txt)
 
 # json-schema-validator and the nlohmann/json it is compiled against. The Praenora runtime pins the
-# same two commits for the dependencies it can fetch (cmake/PraenoraDependencies.cmake in its
-# repository); keep them equal. nlohmann/json names its version in the symbols of every function
-# that takes its types, so the runtime must compile against the nlohmann/json of the bundle.
+# same commit of nlohmann/json for the dependencies it can fetch (cmake/PraenoraDependencies.cmake
+# in its repository); keep them equal. json-schema-validator is for the versions of the runtime from
+# before it validated with jsoncons, at the commit that they pin. nlohmann/json names its version in
+# the symbols of every function that takes its types, so the runtime must compile against the
+# nlohmann/json of the bundle.
 set(PRAENORA_DEPS_nlohmann-json_REPOSITORY "https://github.com/nlohmann/json")
 set(PRAENORA_DEPS_nlohmann-json_REF "v3.12.0")
 set(PRAENORA_DEPS_nlohmann-json_VERSION "3.12.0")
@@ -138,11 +140,13 @@ set(PRAENORA_DEPS_eigen_LICENSES
 
 # TensorStore: the zarr v3 driver for local file systems. Its CMake build states no version, so the
 # version of its package is the one here; the commit is what identifies the sources. LICENSE also
-# holds the terms of the UTF-8 decoder by Bjoern Hoehrmann in tensorstore/internal/utf8.cc.
+# holds the terms of the UTF-8 decoder by Bjoern Hoehrmann in tensorstore/internal/utf8.cc, but not
+# those of Boost.Rational (Paul Moore), on which tensorstore/util/rational.h is based and which this
+# header, a part of the bundle, states.
 set(PRAENORA_DEPS_tensorstore_REPOSITORY "https://github.com/google/tensorstore")
 set(PRAENORA_DEPS_tensorstore_REF "v0.1.87")
 set(PRAENORA_DEPS_tensorstore_VERSION "0.1.87")
-set(PRAENORA_DEPS_tensorstore_LICENSES LICENSE)
+set(PRAENORA_DEPS_tensorstore_LICENSES LICENSE tensorstore/util/rational.h)
 
 # TensorStore's dependencies, at the versions that TensorStore names in third_party/<directory>/
 # workspace.bzl. Each entry is <component>|<package name in its CMake build>|<directory>|<version>,

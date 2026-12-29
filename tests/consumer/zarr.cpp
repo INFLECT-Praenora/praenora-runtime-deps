@@ -1,6 +1,6 @@
-// The library praenora_deps_zarr of the test bundle.consumer: zarr v3 arrays on the local file
-// system through the bundle's TensorStore. It is a shared library that exports one C function, as
-// the Praenora runtime's service providers are. check_zarr(<directory>)
+// The library praenora_deps_zarr_consumer_library of the test bundle.consumer: zarr v3 arrays on
+// the local file system through the bundle's TensorStore. It is a shared library that exports one C
+// function, as the Praenora runtime's service providers are. check_zarr(<directory>)
 // 1. writes and reads an array with each codec of the zarr3 driver and each compressor of blosc,
 //    reopening it in between,
 // 2. checks the metadata that zarr v3 prescribes,

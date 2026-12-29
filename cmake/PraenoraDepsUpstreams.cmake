@@ -245,7 +245,7 @@ _praenora_deps_add_upstream(nlohmann-json "${PRAENORA_DEPS_JSON_PREFIX}"
         "-DJSON_BuildTests:BOOL=OFF"
         "-DJSON_Install:BOOL=ON")
 
-# json-schema-validator: the static library, as the Praenora runtime links it, compiled against
+# json-schema-validator: the static library, as the Praenora runtime linked it, compiled against
 # the nlohmann/json above. Its build downloads nlohmann/json when find_package() does not find
 # it; FETCHCONTENT_FULLY_DISCONNECTED turns that into an error.
 _praenora_deps_add_upstream(json-schema-validator "${PRAENORA_DEPS_JSON_PREFIX}"

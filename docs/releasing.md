@@ -6,8 +6,8 @@ them as a release that automated builds of the
 holds and how it is consumed is in [outputs.md](outputs.md); building one on your own machine is
 in [building.md](building.md).
 
-The workflow builds and checks all four bundles below, and it drafted release v0.1.1, which an
-administrator published.
+The workflow builds and checks all four bundles below, and it drafted releases v0.1.1 and v0.2.0,
+which an administrator published.
 
 ## The workflow
 
@@ -53,9 +53,7 @@ Its jobs:
 
 TensorStore's build needs Python 3.11 or newer, and MSVC 19.42 (Visual Studio 2022 version 17.12)
 or later on Windows ([building.md](building.md#requirements)). The jobs use what the images have;
-configuration prints the interpreter and stops when it or the compiler is too old. A run of the
-workflow in which `windows-x64-debug` passes with TensorStore is not yet verified
-([building.md](building.md#platform-notes)).
+configuration prints the interpreter and stops when it or the compiler is too old.
 
 The runner labels name fixed image versions, not `ubuntu-latest`, `macos-latest` or
 `windows-latest`, which GitHub moves to newer images: the compiler of the image names the bundle,

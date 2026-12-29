@@ -174,9 +174,9 @@ accepted, with the reasons after its version.
 
 ### The Praenora runtime's local presets
 
-The Praenora runtime finds nlohmann/json and its JSON Schema validator, json-schema-validator or,
-from the change to it, jsoncons, which every build of it needs, and libRoadRunner, LLVM and
-libAntimony, which its providers need, through
+The Praenora runtime finds nlohmann/json and its JSON Schema validator, jsoncons
+(json-schema-validator in versions from before the change to jsoncons), which every build of it
+needs, and libRoadRunner, LLVM and libAntimony, which its providers need, through
 `CMAKE_PREFIX_PATH` and `LLVM_INSTALL_PREFIX` (see `docs/platforms.md` and
 `docs/developer-guide.md` in the runtime's repository). Its other dependencies (yaml-cpp, spdlog,
 GoogleTest) are not in the bundle and still come from Homebrew or the distribution's packages.
@@ -219,12 +219,12 @@ presets and in those of its workflow, which list the directories themselves and 
 `consumer.cmake_prefix_path`. On macOS, the runtime's `CMAKE_OSX_DEPLOYMENT_TARGET` must be at least
 the bundle's (`platform.os_min_version`, 14.0 by default).
 
-The runtime's sanitizer builds compile json-schema-validator from its sources instead
-(`PRAENORA_FETCH_JSON_SCHEMA_VALIDATOR`). The submodule `external/json-schema-validator` of a
-clone of this repository is a copy of the commit the runtime pins, which
-`FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON_SCHEMA_VALIDATOR` can name (not yet verified). jsoncons is
-header-only, so a runtime that validates with jsoncons compiles it with its own flags, and its
-sanitizer builds can use the bundle's jsoncons (not yet verified).
+jsoncons is header-only, so the runtime compiles it with its own flags, and its sanitizer builds can
+use the bundle's jsoncons (not yet verified). In versions of the runtime that validate with
+json-schema-validator, the sanitizer builds compile that library from its sources instead
+(`PRAENORA_FETCH_JSON_SCHEMA_VALIDATOR`). The submodule `external/json-schema-validator` of a clone
+of this repository is a copy of the commit that these versions pin, which
+`FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON_SCHEMA_VALIDATOR` can name (not yet verified).
 
 ### From a release
 
@@ -260,8 +260,8 @@ archive with a step such as this one for Linux (not yet verified):
 ```
 
 This repository is public, so the download needs no secret, and it works in jobs for pull
-requests from forks. On Windows the archive is a `.zip`. A hidden configure preset of the runtime then
-lists the bundle's directories as in
+requests from forks. On Windows the archive is a `.zip`. A hidden configure preset of the runtime
+then lists the bundle's directories as in
 [The Praenora runtime's local presets](#the-praenora-runtimes-local-presets), with
 `$env{PRAENORA_RUNTIME_DEPS}` in place of `<bundle>`; on Windows, `roadrunner/cmake` is among
 them (`consumer.cmake_prefix_path` lists the directories of each platform). The runtime's other
@@ -406,7 +406,8 @@ target_link_libraries(<target> PRIVATE Eigen3::Eigen)
 
 - **Version.** The package accepts a request for 5, 5.0 or 5.0.1. It refuses 3.4, the release series
   before 5.0. A project that supports both can request the range `3.4...5`, which accepts 3.4.1 and
-  later; the package of Eigen 3.4.0 accepts no range, only a request for `3.4`.
+  later. The package of Eigen 3.4.0 refuses every range that ends in another major version, this one
+  too; request `3.4` for it.
 - **C++14** or later is enough, so code that uses Eigen but not TensorStore can stay at C++17.
 - **`unsupported/Eigen/`** holds further modules, for tensors and Fourier transforms among others.
   Eigen provides them without support.
@@ -564,7 +565,7 @@ when one is missing.
 | nlohmann/json | `LICENSE.MIT` | MIT |
 | json-schema-validator | `LICENSE` | MIT |
 | Eigen | `COPYING.README`, `COPYING.MPL2`, `COPYING.APACHE`, `COPYING.BSD`, `COPYING.MINPACK`, `Eigen/src/Core/arch/Default/Half.h`, `Eigen/src/Geometry/AlignedBox.h`, `Eigen/src/LU/arch/InverseSize4.h`, `Eigen/src/OrderingMethods/Eigen_Colamd.h`, `Eigen/src/SparseCore/SparseColEtree.h`, `Eigen/src/misc/lapacke.h`, `unsupported/Eigen/src/SpecialFunctions/SpecialFunctionsImpl.h` | MPL 2.0; some files: Apache License 2.0, BSD 3-Clause and the MINPACK license; the seven headers state the terms of code they include: BSD-style (`Half.h`, `AlignedBox.h`, `lapacke.h`) and other permissive terms (Intel's in `InverseSize4.h`, COLAMD's, SuperLU's, and the permission of the author of Cephes in `SpecialFunctionsImpl.h`) |
-| TensorStore | `LICENSE` | Apache License 2.0; the file also holds the terms of code in TensorStore's files, MIT for the UTF-8 decoder in `tensorstore/internal/utf8.cc` among them |
+| TensorStore | `LICENSE`, `tensorstore/util/rational.h` | Apache License 2.0; `LICENSE` also holds the terms of code in TensorStore's files, MIT for the UTF-8 decoder in `tensorstore/internal/utf8.cc` among them; `rational.h` states the permissive terms of Boost.Rational, on which it is based |
 | Abseil (`abseil-cpp`) | `LICENSE` | Apache License 2.0 |
 | c-blosc | `LICENSE.txt`, `LICENSES/BITSHUFFLE.txt`, `LICENSES/FASTLZ.txt`, `LICENSES/STDINT.txt`, `LICENSES/ZLIB-NG.txt`, `blosc/win32/pthread.c` | BSD 3-Clause; code it includes: MIT (Bitshuffle, FastLZ, and `pthread.c`, which Windows uses), BSD-style (`stdint.h` for Windows) and zlib (zlib-ng) |
 | half | `LICENSE.txt` | MIT |

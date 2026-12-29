@@ -1,6 +1,6 @@
 // The program praenora_deps_zarr_consumer of the test bundle.consumer: praenora_deps_zarr_consumer
-// <directory> runs the checks of the library praenora_deps_zarr (zarr.cpp) in an empty directory.
-// It exits with 1 if any check fails.
+// <directory> runs the checks of the library praenora_deps_zarr_consumer_library (zarr.cpp) in an
+// empty directory. It exits with 1 if any check fails.
 #include <cstdio>
 
 #include "unattended.h"

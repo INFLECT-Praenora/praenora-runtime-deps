@@ -68,27 +68,24 @@ both providers, of a version of the runtime that validates with jsoncons, agains
 directory, with jsoncons and nlohmann/json from the bundle: all 1556 of its tests pass.
 
 The GitHub Actions workflow builds the presets `linux-x64-release` (GCC 13), `macos-arm64-release`
-(AppleClang 21), `windows-x64-release` and `windows-x64-debug` (MSVC, toolset 143). The checks of
-the bundle without TensorStore pass for each. Release v0.1.1 holds these four bundles; the Praenora
-runtime's workflow builds the runtime with both providers against them, and its tests pass on each
-platform.
-The presets `linux-x64-debug` and `macos-arm64-debug` are not yet verified.
+(AppleClang 21), `windows-x64-release` and `windows-x64-debug` (MSVC, toolset 143). The build and
+the checks of the bundle with TensorStore and Eigen (0.3.0) pass for each. Release v0.2.0, whose
+bundles hold neither, has the same four bundles; the Praenora runtime's workflow builds the runtime
+with both providers against them, and its tests pass on each platform. The presets
+`linux-x64-debug` and `macos-arm64-debug` are not yet verified.
 
 The bundle with TensorStore, before Eigen was added to it, is verified on Linux x86-64 with GCC 13
 (`linux-x64-release`): the build, the bundle's checks, which write and read zarr v3 arrays, and a
 Debug build of the Praenora runtime with both providers against an unpacked copy of the archive. Of
 the runtime's 1886 tests, none fails and 20 are skipped, the same as against the bundle without
-TensorStore. The runtime does not use TensorStore yet. In the GitHub Actions workflow, the build and
-the bundle's checks pass for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`.
-`windows-x64-debug` with TensorStore builds there, but its checks are not yet verified
-([docs/building.md](docs/building.md#platform-notes)).
+TensorStore. The runtime does not use TensorStore yet.
 
 The bundle with TensorStore and Eigen (0.3.0) is verified on macOS arm64 with AppleClang 17
 (`macos-arm64-release`): the build, the bundle's checks, which compute with Eigen on an array that
 TensorStore read, and a Debug build of the Praenora runtime with both providers against an unpacked
 copy of the archive. Of the runtime's 1894 tests, none fails and one is skipped, which needs a
-checkout of another repository. The runtime does not use Eigen yet. The other presets are not yet
-verified with Eigen.
+checkout of another repository. The runtime does not use Eigen yet. A build of the runtime against
+the 0.3.0 bundles for Linux and Windows is not yet verified.
 
 ## Documentation
 
