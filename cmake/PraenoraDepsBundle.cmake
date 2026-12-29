@@ -4,18 +4,18 @@
 # (cmake/PraenoraDepsPackage.cmake). It
 # 1. reads the versions that the installed files report: LLVM (LLVMConfig.cmake), libRoadRunner
 #    (rr/rrVersionInfo.h), libAntimony (antimony_version.txt, which its build writes but does
-#    not install), nlohmann/json, json-schema-validator and jsoncons (their CMake package version
-#    files), and the libraries of libroadrunner-deps (their CMake package version files;
-#    SBMLNetwork's VERSION.txt in its sources, since it installs no version);
+#    not install), nlohmann/json, json-schema-validator, jsoncons and TensorStore (their CMake
+#    package version files), and the libraries of libroadrunner-deps (their CMake package version
+#    files; SBMLNetwork's VERSION.txt in its sources, since it installs no version);
 # 2. stops with an error when the version of LLVM, libRoadRunner, libAntimony, nlohmann/json,
-#    json-schema-validator or jsoncons differs from cmake/PraenoraDepsVersions.cmake, or when the
-#    path of an object file below the work directory is longer than
+#    json-schema-validator, jsoncons or TensorStore differs from cmake/PraenoraDepsVersions.cmake,
+#    or when the path of an object file below the work directory is longer than
 #    PRAENORA_DEPS_LONGEST_OBJECT_PATH there;
 # 3. records the commit of this repository and of each submodule, and whether either differs from
 #    what this repository's HEAD records;
 # 4. copies this repository's LICENSE and each component's license files
-#    (PRAENORA_DEPS_<component>_LICENSES) into <bundle>/licenses, and stops with an error when one
-#    is missing;
+#    (PRAENORA_DEPS_<component>_LICENSES and _LICENSE_TEXTS) into <bundle>/licenses, and stops with
+#    an error when one is missing;
 # 5. writes <bundle>/praenora-runtime-deps.json and the CMake package
 #    <bundle>/lib/cmake/PraenoraRuntimeDeps (docs/outputs.md).
 #
@@ -110,6 +110,8 @@ _praenora_deps_package_version(installed_json_schema_validator
     "${json_packages}/nlohmann_json_schema_validatorConfigVersion.cmake")
 _praenora_deps_package_version(installed_jsoncons
     "jsoncons/share/cmake/jsoncons/jsonconsConfigVersion.cmake")
+_praenora_deps_package_version(installed_tensorstore
+    "tensorstore/lib/cmake/tensorstore/tensorstoreConfigVersion.cmake")
 
 # _praenora_deps_roadrunner_package_version(<out> <glob>): the same in libRoadRunner's package
 # directories, lib/cmake and, on Windows, cmake.
@@ -130,7 +132,7 @@ set(mismatches "")
 foreach(pair IN ITEMS "llvm|${installed_llvm}" "roadrunner|${installed_roadrunner}"
                       "antimony|${installed_antimony}" "nlohmann-json|${installed_nlohmann_json}"
                       "json-schema-validator|${installed_json_schema_validator}"
-                      "jsoncons|${installed_jsoncons}")
+                      "jsoncons|${installed_jsoncons}" "tensorstore|${installed_tensorstore}")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 component)
     list(LENGTH pair pair_length)
@@ -226,9 +228,10 @@ foreach(component IN LISTS PRAENORA_DEPS_COMPONENTS)
     endif()
 endforeach()
 
-# 4. License files, under licenses/<component>/ with their paths in the submodule, and this
-# repository's under licenses/praenora-runtime-deps/. The directory is written anew each time, so
-# it holds the listed files only.
+# 4. License files, under licenses/<component>/ with their paths in the submodule or in this
+# repository's licenses/<component>/, and this repository's own under
+# licenses/praenora-runtime-deps/. The directory is written anew each time, so it holds the listed
+# files only.
 set(licenses_dir "${bundle}/licenses")
 file(REMOVE_RECURSE "${licenses_dir}")
 set(missing_licenses "")
@@ -240,15 +243,21 @@ else()
 endif()
 foreach(component IN LISTS PRAENORA_DEPS_COMPONENTS)
     set(${component}_licenses "")
-    foreach(file IN LISTS PRAENORA_DEPS_${component}_LICENSES)
-        set(from "${PRAENORA_DEPS_SOURCE_DIR}/external/${component}/${file}")
-        if(EXISTS "${from}")
-            set(to "licenses/${component}/${file}")
-            configure_file("${from}" "${bundle}/${to}" COPYONLY)
-            list(APPEND ${component}_licenses "${to}")
-        else()
-            string(APPEND missing_licenses "\n  external/${component}/${file}")
+    foreach(kind IN ITEMS LICENSES LICENSE_TEXTS)
+        set(directory "external/${component}")
+        if(kind STREQUAL "LICENSE_TEXTS")
+            set(directory "licenses/${component}")
         endif()
+        foreach(file IN LISTS PRAENORA_DEPS_${component}_${kind})
+            set(from "${PRAENORA_DEPS_SOURCE_DIR}/${directory}/${file}")
+            if(EXISTS "${from}")
+                set(to "licenses/${component}/${file}")
+                configure_file("${from}" "${bundle}/${to}" COPYONLY)
+                list(APPEND ${component}_licenses "${to}")
+            else()
+                string(APPEND missing_licenses "\n  ${directory}/${file}")
+            endif()
+        endforeach()
     endforeach()
 endforeach()
 if(missing_licenses)
@@ -260,10 +269,10 @@ endif()
 # 5a. What a consumer adds to CMAKE_PREFIX_PATH, relative to the bundle: the directories that
 # exist among those the Praenora runtime's finders need (docs/outputs.md#consuming-a-bundle).
 # json-schema-validator comes first: its nlohmann/json must be found before any other. jsoncons,
-# which every build of the runtime needs too, comes next.
+# which every build of the runtime needs too, comes next. tensorstore comes last.
 set(prefix_path "")
 foreach(dir IN ITEMS json-schema-validator jsoncons roadrunner roadrunner/lib/cmake
-                     roadrunner/lib/cmake/Poco roadrunner/cmake llvm antimony)
+                     roadrunner/lib/cmake/Poco roadrunner/cmake llvm antimony tensorstore)
     if(IS_DIRECTORY "${bundle}/${dir}")
         list(APPEND prefix_path "${dir}")
     endif()
@@ -357,6 +366,7 @@ set(antimony_prefix antimony)
 set(nlohmann-json_prefix json-schema-validator)
 set(json-schema-validator_prefix json-schema-validator)
 set(jsoncons_prefix jsoncons)
+set(tensorstore_prefix tensorstore)
 set(llvm_installed "${installed_llvm}")
 set(libroadrunner-deps_installed "")
 set(roadrunner_installed "${installed_roadrunner}")
@@ -364,6 +374,11 @@ set(antimony_installed "${installed_antimony}")
 set(nlohmann-json_installed "${installed_nlohmann_json}")
 set(json-schema-validator_installed "${installed_json_schema_validator}")
 set(jsoncons_installed "${installed_jsoncons}")
+set(tensorstore_installed "${installed_tensorstore}")
+foreach(component IN LISTS PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES)
+    set(${component}_prefix tensorstore)
+    set(${component}_installed "")
+endforeach()
 _praenora_deps_set(components "{}")
 foreach(component IN LISTS PRAENORA_DEPS_COMPONENTS)
     _praenora_deps_set(components ${component} "{}")
@@ -424,6 +439,7 @@ set(PRAENORA_DEPS_SBMLNETWORK_INSTALLED "${sbmlnetwork_version}")
 set(PRAENORA_DEPS_NLOHMANN_JSON_INSTALLED "${installed_nlohmann_json}")
 set(PRAENORA_DEPS_JSON_SCHEMA_VALIDATOR_INSTALLED "${installed_json_schema_validator}")
 set(PRAENORA_DEPS_JSONCONS_INSTALLED "${installed_jsoncons}")
+set(PRAENORA_DEPS_TENSORSTORE_INSTALLED "${installed_tensorstore}")
 set(PRAENORA_DEPS_MSVC_TOOLSET "")
 if(PRAENORA_DEPS_COMPILER_LABEL MATCHES "^msvc([0-9]+)$")
     set(PRAENORA_DEPS_MSVC_TOOLSET "${CMAKE_MATCH_1}")
@@ -438,5 +454,6 @@ message(STATUS "praenora-runtime-deps ${PRAENORA_DEPS_VERSION}: LLVM ${installed
     "(${llvm_targets}), libRoadRunner ${installed_roadrunner}, libAntimony ${installed_antimony}, "
     "libSBML ${libsbml_version}, SUNDIALS ${sundials_version}, SBMLNetwork ${sbmlnetwork_version}, "
     "json-schema-validator ${installed_json_schema_validator}, nlohmann/json "
-    "${installed_nlohmann_json}, jsoncons ${installed_jsoncons}")
+    "${installed_nlohmann_json}, jsoncons ${installed_jsoncons}, TensorStore "
+    "${installed_tensorstore}")
 message(STATUS "praenora-runtime-deps: wrote ${bundle}/praenora-runtime-deps.json")

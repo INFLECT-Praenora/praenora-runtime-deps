@@ -1,8 +1,8 @@
 # Outputs
 
 A build produces a bundle: a directory that holds the installations of LLVM, libRoadRunner (with
-libroadrunner-deps), libAntimony, json-schema-validator (with nlohmann/json) and jsoncons, their
-license files, a manifest and a CMake package. The `package` target archives it, and releases of
+libroadrunner-deps), libAntimony, json-schema-validator (with nlohmann/json), jsoncons and
+TensorStore, their license files, a manifest and a CMake package. The `package` target archives it, and releases of
 this repository publish the archives ([releasing.md](releasing.md)). This document describes the
 bundle, its name and version, how the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) consumes it, and the
@@ -32,6 +32,10 @@ licenses of what it holds.
                                     include/nlohmann/, share/cmake/nlohmann_json/
   jsoncons/                         jsoncons 1.10.0, header-only: include/jsoncons/,
                                     include/jsoncons_ext/, share/cmake/jsoncons/
+  tensorstore/                      TensorStore 0.1.87 with the zarr3 driver:
+                                    include/ (tensorstore/, and absl/, riegeli/ and half.hpp,
+                                    which its headers include), lib/libtensorstore.a,
+                                    lib/libtensorstore_drivers.a, lib/cmake/tensorstore/
   licenses/                         license files: this repository's in praenora-runtime-deps/,
                                     each component's in <component>/ under its path in the
                                     upstream sources ([Licenses](#licenses))
@@ -39,18 +43,28 @@ licenses of what it holds.
 
 The installation directories correspond to the prefixes that the Praenora runtime's
 documentation calls `<LLVM>`, `<RR>`, `<ANT>`, `<json-schema-validator prefix>` and
-`<jsoncons prefix>`. The file names
+`<jsoncons prefix>`; the runtime does not use `tensorstore/` yet. The file names
 are those of Linux and macOS; on Windows, several libraries have other names
 ([Windows library names](#windows-library-names)).
 
 nlohmann/json names its version in the symbols of every function that takes its types, such as
-json-schema-validator's, so a consumer of json-schema-validator must compile against the same
+json-schema-validator's and TensorStore's, so a consumer of either must compile against the same
 nlohmann/json version. The bundle therefore holds both, and a consumer must find the bundle's
 nlohmann/json before any other ([Consuming a bundle](#consuming-a-bundle)).
 
 jsoncons is the JSON Schema validator (draft-07 and 2020-12) that replaces json-schema-validator in
 the Praenora runtime. The bundle holds both, so that versions of the runtime from before and after
 the change build against it. jsoncons does not use nlohmann/json.
+
+TensorStore reads and writes zarr v3 arrays on local file systems, for a service of the Praenora
+runtime ([TensorStore](#tensorstore)).
+
+The bundle neither holds nor needs Python, which is a tool of the build only: it has no
+interpreter, module or extension, and none of its libraries and programs uses CPython. The test
+`bundle.manifest` checks this. The Praenora runtime's Python environment is the bundle of another
+repository, [praenora-runtime-pyenv](https://github.com/INFLECT-Praenora/praenora-runtime-pyenv).
+Some of LLVM's CMake files, such as `AddLLVM.cmake`, define functions that run Python, for projects
+that extend LLVM's own build; LLVM's package (`LLVMConfig.cmake`) does not load them.
 
 ## Names
 
@@ -60,7 +74,7 @@ A bundle's name identifies its version, platform, compiler and build type:
 praenora-runtime-deps-<version>-<os>-<arch>-<compiler>-<config>
 ```
 
-for example `praenora-runtime-deps-0.2.0-macos-arm64-appleclang17-release`. No field contains `-`.
+for example `praenora-runtime-deps-0.3.0-macos-arm64-appleclang17-release`. No field contains `-`.
 
 | Field | Values | Source |
 |---|---|---|
@@ -102,7 +116,7 @@ identifies the commit.
 
 The CMake package accepts a requested version when the bundle's version is at least that version
 and, while the major version is 0, has the same minor version (from 1.0, the same major version).
-A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.2)`.
+A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.3)`.
 
 ## Manifest
 
@@ -122,7 +136,7 @@ value that could not be determined is `null`.
 | `compiler.cxx_stdlib` | `libc++`, `libstdc++` or `msvc-stl`. |
 | `compiler.msvc_runtime` | Windows: `MultiThreadedDLL` (`/MD`) or `MultiThreadedDebugDLL` (`/MDd`). |
 | `build_type` | `Release` or `Debug`. |
-| `components.<name>` | For `llvm`, `libroadrunner-deps`, `roadrunner`, `antimony`, `nlohmann-json`, `json-schema-validator` and `jsoncons`: `version` (as the installed files report it; `null` for libroadrunner-deps, which states none), `repository`, `ref` (the upstream tag; for a commit after a tag, the name that `git describe --tags` gives it, such as `v13.1-6-g4cb21e5280cb`), `commit` (the submodule's commit), `modified` (whether the submodule differs from the commit this repository records, or has changes in its working tree), `prefix` (the directory that holds it) and `licenses` (its license files in the bundle, [Licenses](#licenses)). `components.llvm.targets` lists LLVM's targets. |
+| `components.<name>` | For `llvm`, `libroadrunner-deps`, `roadrunner`, `antimony`, `nlohmann-json`, `json-schema-validator`, `jsoncons`, `tensorstore` and the libraries inside TensorStore's (`abseil-cpp`, `c-blosc`, `half`, `lz4`, `re2`, `riegeli`, `snappy`, `zlib`, `zstd`): `version` (as the installed files report it; `null` for libroadrunner-deps, which states none, and for the libraries inside TensorStore's), `repository`, `ref` (the upstream tag; for a commit after a tag, the name that `git describe --tags` gives it, such as `v13.1-6-g4cb21e5280cb`; for a commit that no tag leads to, the commit), `commit` (the submodule's commit), `modified` (whether the submodule differs from the commit this repository records, or has changes in its working tree), `prefix` (the directory that holds it) and `licenses` (its license files in the bundle, [Licenses](#licenses)). `components.llvm.targets` lists LLVM's targets. |
 | `libraries` | Versions of libraries inside libroadrunner-deps: `libsbml`, `sundials`, `poco`, `expat`, `zlib`, `sbmlnetwork`. |
 | `consumer.cmake_prefix_path` | The directories a consumer adds to `CMAKE_PREFIX_PATH`, in this order; `json-schema-validator` is first. |
 | `consumer.llvm_install_prefix` | The directory a consumer passes as `LLVM_INSTALL_PREFIX`. |
@@ -147,9 +161,9 @@ accepted, with the reasons after its version.
 | `PraenoraRuntimeDeps_MANIFEST` | The manifest's path. |
 | `PraenoraRuntimeDeps_PACKAGE_NAME` | The bundle's name. |
 | `PraenoraRuntimeDeps_OS`, `_ARCH`, `_OS_MIN_VERSION`, `_COMPILER_ID`, `_COMPILER_VERSION`, `_COMPILER_LABEL`, `_CXX_STDLIB`, `_MSVC_RUNTIME`, `_BUILD_TYPE` | The labels, as in the manifest. |
-| `PraenoraRuntimeDeps_LLVM_VERSION`, `_LLVM_TARGETS`, `_ROADRUNNER_VERSION`, `_ANTIMONY_VERSION`, `_LIBSBML_VERSION`, `_SUNDIALS_VERSION`, `_SBMLNETWORK_VERSION`, `_JSON_SCHEMA_VALIDATOR_VERSION`, `_NLOHMANN_JSON_VERSION`, `_JSONCONS_VERSION` | Versions of what the bundle holds. |
+| `PraenoraRuntimeDeps_LLVM_VERSION`, `_LLVM_TARGETS`, `_ROADRUNNER_VERSION`, `_ANTIMONY_VERSION`, `_LIBSBML_VERSION`, `_SUNDIALS_VERSION`, `_SBMLNETWORK_VERSION`, `_JSON_SCHEMA_VALIDATOR_VERSION`, `_NLOHMANN_JSON_VERSION`, `_JSONCONS_VERSION`, `_TENSORSTORE_VERSION` | Versions of what the bundle holds. |
 | `PraenoraRuntimeDeps_PREFIX_PATH` | The absolute directories for `CMAKE_PREFIX_PATH`, in the order of `consumer.cmake_prefix_path`. |
-| `PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX`, `_ROADRUNNER_PREFIX`, `_ANTIMONY_PREFIX`, `_JSON_SCHEMA_VALIDATOR_PREFIX`, `_JSONCONS_PREFIX` | The installation directories. |
+| `PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX`, `_ROADRUNNER_PREFIX`, `_ANTIMONY_PREFIX`, `_JSON_SCHEMA_VALIDATOR_PREFIX`, `_JSONCONS_PREFIX`, `_TENSORSTORE_PREFIX` | The installation directories. |
 
 ## Consuming a bundle
 
@@ -194,7 +208,9 @@ for exactly the version it pins.
 The presets for one provider take the corresponding subset after
 `<bundle>/json-schema-validator;<bundle>/jsoncons;/opt/homebrew`: for `dev-roadrunner-local`, the
 `roadrunner` directories, `llvm` and `LLVM_INSTALL_PREFIX`; for `dev-antimony-local`,
-`<bundle>/roadrunner`, `<bundle>/roadrunner/lib/cmake` and `<bundle>/antimony`. On macOS, the
+`<bundle>/roadrunner`, `<bundle>/roadrunner/lib/cmake` and `<bundle>/antimony`. A runtime that
+uses TensorStore needs `<bundle>/tensorstore` too, in these presets and in those of its workflow,
+which list the directories themselves and do not read `consumer.cmake_prefix_path`. On macOS, the
 runtime's `CMAKE_OSX_DEPLOYMENT_TARGET` must be at least the bundle's (`platform.os_min_version`,
 14.0 by default).
 
@@ -226,8 +242,8 @@ archive with a step such as this one for Linux (not yet verified):
 - name: Fetch the dependency bundle
   env:
     GH_TOKEN: ${{ github.token }}
-    DEPS_VERSION: 0.2.0
-    DEPS_ARCHIVE: praenora-runtime-deps-0.2.0-linux-x86_64-gcc13-release.tar.xz
+    DEPS_VERSION: 0.3.0
+    DEPS_ARCHIVE: praenora-runtime-deps-0.3.0-linux-x86_64-gcc13-release.tar.xz
     DEPS_SHA256: <the archive's SHA-256>
   run: |
     gh release download "v$DEPS_VERSION" --repo INFLECT-Praenora/praenora-runtime-deps \
@@ -246,7 +262,7 @@ lists the bundle's directories as in
 them (`consumer.cmake_prefix_path` lists the directories of each platform). The runtime's other
 dependencies come from the runner's package manager. A developer can download an archive the same
 way, for example
-`gh release download v0.2.0 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
+`gh release download v0.3.0 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
 instead of building the bundle.
 
 ### Checking a bundle at build time
@@ -256,7 +272,7 @@ A consumer's build can check a bundle's version and labels before it uses the bu
 ```cmake
 # CMAKE_PREFIX_PATH holds <bundle>, or PraenoraRuntimeDeps_DIR names
 # <bundle>/lib/cmake/PraenoraRuntimeDeps.
-find_package(PraenoraRuntimeDeps 0.2 CONFIG REQUIRED)
+find_package(PraenoraRuntimeDeps 0.3 CONFIG REQUIRED)
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 set(LLVM_INSTALL_PREFIX "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}")
 ```
@@ -266,6 +282,93 @@ another platform ([CMake package](#cmake-package)). The other variables, such as
 `PraenoraRuntimeDeps_COMPILER_LABEL` and `PraenoraRuntimeDeps_ROADRUNNER_VERSION`, are there for
 further checks. The current Praenora runtime does not call `find_package(PraenoraRuntimeDeps)`; it
 checks the versions of libRoadRunner, LLVM and libAntimony itself.
+
+### TensorStore
+
+[TensorStore](https://google.github.io/tensorstore/) is a C++ library that reads and writes
+multidimensional arrays. The bundle holds its `zarr3` driver, with the codecs `blosc`, `bytes`,
+`crc32c`, `gzip`, `sharding_indexed`, `transpose` and `zstd`, and its `file` key-value store. The
+drivers `auto`, which detects the format of an existing array, and `cast`, `downsample` and
+`stack`, which present other arrays, are there too. It does not hold other drivers (such as `zarr`,
+for zarr v2) or key-value stores (such as `memory`, `s3` and `gcs`): opening an array with one of
+them returns an error.
+
+```cmake
+find_package(tensorstore 0.1.87 EXACT CONFIG REQUIRED)
+target_link_libraries(<target> PRIVATE tensorstore::all_drivers)
+```
+
+The CMake package is written by this repository; TensorStore has none. It accepts a request for
+its own version only, because TensorStore's 0.x versions promise no compatibility with each other.
+TensorStore's sources state no version: the package and the manifest report the tag of the pinned
+commit, and `components.tensorstore.commit` identifies the sources.
+
+- **Targets.** Link `tensorstore::all_drivers`. The drivers, codecs and context resources register
+  themselves in static initializers, which the target links whole. `tensorstore::tensorstore` is
+  the library without them: a program that links only this target builds, but opening an array
+  fails. The names are those of TensorStore's own CMake build. The package needs CMake 3.24.
+- **C++20.** The headers need C++20, and the targets request it (`cxx_std_20`). The Praenora
+  runtime compiles as C++17; CMake raises the standard for the targets that link TensorStore and
+  leaves the others as they are.
+- **nlohmann/json.** The API takes JSON values of nlohmann/json, so the package finds nlohmann/json
+  and accepts version 3.12.0 only, the bundle's.
+- **Headers.** The bundle holds the headers of the public API and those they include. The headers
+  of Abseil and riegeli are there for this purpose: they are not complete installations, and the
+  bundle has no CMake package for them. Headers that need libraries outside the bundle are left
+  out (`tensorstore/serialization/protobuf.h` and `tensorstore/util/json_absl_flag.h`), as are
+  those for tests.
+- **Debug builds.** On Linux and macOS, a consumer that is compiled without `NDEBUG` can link the
+  Release bundle (the check `bundle.consumer` does so), with two limits. Abseil's hash containers
+  call a function without `NDEBUG` that a Release library does not define, so a consumer that uses
+  `absl::flat_hash_map` or its relatives itself does not link. And some classes in TensorStore's
+  internal namespaces, such as `internal::TransactionState::Node`, have another size, so code that
+  derives from them, such as a driver or a key-value store of its own, must be compiled with
+  `NDEBUG` as the bundle is: otherwise it compiles and links, but corrupts memory.
+- **Other copies of the same libraries.** `libtensorstore` holds Abseil, zlib and the other
+  dependencies under their usual symbol names, and libroadrunner-deps holds another zlib. Do not
+  link TensorStore and libRoadRunner into one library or program. The Praenora runtime's providers
+  are shared libraries that export one function each, so one provider does not see the other's
+  copy. This needs an export list, as the runtime's build has (a version script on Linux,
+  `-exported_symbol` on macOS). The compiler's visibility settings are not enough, because they do
+  not apply to the code of the static libraries: without the list, a shared library that links
+  TensorStore exports several thousand symbols, zlib's among them.
+- **Data types `r<N>`.** Creating an array with one of zarr v3's raw data types (`r8`, `r16` and so
+  on) ends the process with a failed check (`range size mismatch`) instead of an error status. This
+  is a defect of TensorStore 0.1.87; its published Python package does the same. A program that
+  takes data types from elsewhere should refuse these.
+
+**Transactions.** An array opened with a transaction, or combined with one
+(`store | transaction`), collects its writes in memory until `transaction.CommitAsync()`:
+
+- With the mode `isolated`, nothing is on disk before the commit, neither data nor the metadata of
+  an array that is created, and nothing is written when the transaction is aborted or its last
+  reference is dropped without a commit. Whoever holds the transaction therefore decides whether
+  and when writes reach the disk.
+- Once the transaction has ended, an array object that is bound to it refuses reads and writes.
+- The commit of an `isolated` transaction is not atomic: it writes one file after another, and one
+  that fails can leave some of them written.
+- With the mode `atomic_isolated`, the `file` key-value store refuses a transaction that involves
+  more than one file. Creating an array involves one; every write to an existing array involves
+  more, because the array's metadata file is part of the transaction.
+
+**What an array object allows.** An array object does not confine the code that has it, so a
+program that decides when other code may write, such as a runtime for modules, cannot rely on a
+transaction alone. Code that has an array object can
+
+- open the array again from `store.spec()`, for writing and without the transaction, and then write
+  directly, even while the transaction is open or when the array was opened for reading;
+- commit its transaction (`store.transaction().CommitAsync()`);
+- bind the object, after a commit, to another transaction or to none
+  (`store | tensorstore::no_transaction`), and then write directly; and
+- write any file of the array through its key-value store (`store.kvstore()`): directly when the
+  array was opened for reading without a transaction, although the object itself then refuses
+  writes, and otherwise as part of the array's transaction.
+
+Such a program gives other code neither TensorStore's objects nor its transactions, but an
+interface of its own that uses them.
+
+By default, the `file` key-value store makes committed files durable with `fsync`
+(`file_io_sync`), and uses lock files for concurrent writers.
 
 ### Moving a bundle
 
@@ -368,7 +471,10 @@ the documentation, and the manifest and CMake package that the build writes into
 libraries in a bundle are not: each keeps the license of its upstream project. The bundle step
 copies the license files of every component into `licenses/<component>/`, under their paths in the
 upstream sources, and this repository's `LICENSE` into `licenses/praenora-runtime-deps/`; the
-manifest lists them (`source.licenses`, `components.<name>.licenses`). The files are listed in
+manifest lists them (`source.licenses`, `components.<name>.licenses`). A text that a component's
+files refer to but its sources do not hold is in this repository's [`licenses`](../licenses)
+directory, as its owner publishes it, and goes into the same directory of the bundle; this is so for
+`LICENSE.chromium` only. The files are listed in
 [`cmake/PraenoraDepsVersions.cmake`](../cmake/PraenoraDepsVersions.cmake), and the build stops
 when one is missing.
 
@@ -391,6 +497,16 @@ when one is missing.
 | libAntimony | `LICENSE.txt` | BSD 3-Clause |
 | nlohmann/json | `LICENSE.MIT` | MIT |
 | json-schema-validator | `LICENSE` | MIT |
+| TensorStore | `LICENSE` | Apache License 2.0; the file also holds the terms of code in TensorStore's files, MIT for the UTF-8 decoder in `tensorstore/internal/utf8.cc` among them |
+| Abseil (`abseil-cpp`) | `LICENSE` | Apache License 2.0 |
+| c-blosc | `LICENSE.txt`, `LICENSES/BITSHUFFLE.txt`, `LICENSES/FASTLZ.txt`, `LICENSES/STDINT.txt`, `LICENSES/ZLIB-NG.txt`, `blosc/win32/pthread.c` | BSD 3-Clause; code it includes: MIT (Bitshuffle, FastLZ, and `pthread.c`, which Windows uses), BSD-style (`stdint.h` for Windows) and zlib (zlib-ng) |
+| half | `LICENSE.txt` | MIT |
+| lz4 | `lib/LICENSE` | BSD 2-Clause (the library; its programs are not built) |
+| re2 | `LICENSE`, `util/rune.cc` | BSD 3-Clause; `rune.cc` states a permissive license of Lucent Technologies |
+| riegeli | `LICENSE` | Apache License 2.0 |
+| snappy | `COPYING`, `snappy-c.h` | BSD 3-Clause; `snappy-c.h` states the same terms for another copyright holder |
+| zlib (`zlib`, in TensorStore's libraries) | `LICENSE`, `LICENSE.chromium` | zlib; BSD 3-Clause for Chromium's additions, see below |
+| zstd | `LICENSE`, `lib/dictBuilder/divsufsort.h` | BSD 3-Clause, chosen over the GPL 2.0 that upstream also offers; `divsufsort.h` states MIT for libdivsufsort |
 | jsoncons | `LICENSE`, `include/jsoncons/nonstd/a5hash.hpp`, `include/jsoncons/utility/detail/grisu3.hpp`, `include/jsoncons_ext/bson/bson_decimal128.hpp`, `include/jsoncons_ext/bson/bson_oid.hpp` | Boost Software License 1.0; the four headers state the licenses of code they include: MIT (a5hash, Grisu3) and Apache License 2.0 (MongoDB's BSON code) |
 
 The third column summarizes what the files say; no license review has been made. Points that
@@ -406,6 +522,11 @@ publishing bundles depends on:
   license file; the bundle does not hold that text.
 - **libSBML and libNUML** are licensed under the LGPL 2.1 or later. Their sources are the commits
   that the manifest names. The Praenora runtime's providers link them statically.
+- **zlib in TensorStore's libraries** is Chromium's copy. Files that Chromium added, such as
+  `adler32_simd.c`, state that they are under the BSD-style license in the `LICENSE` file of the
+  Chromium source repository. That file is not in the zlib repository; `LICENSE.chromium` is a copy
+  of it, from commit `9736e86437c8` of
+  [chromium/src](https://chromium.googlesource.com/chromium/src).
 
 The Praenora runtime's open-questions register (`docs/open-questions.md` in its repository)
 records the license questions of its providers: OQ-27 for libRoadRunner and LLVM, OQ-29 for

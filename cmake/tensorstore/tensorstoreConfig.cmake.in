@@ -1,0 +1,54 @@
+# tensorstoreConfig.cmake: TensorStore as static libraries, with the zarr3 driver and the key-value
+# store for local files.
+#
+# Written by praenora-runtime-deps; TensorStore itself installs no package. The names of the
+# targets are those of its CMake build:
+#
+#   tensorstore::all_drivers   the library with its drivers. Link this target.
+#   tensorstore::tensorstore   the library without the drivers. A program that links only this
+#                              target compiles and links, but opening an array fails, because no
+#                              driver is registered.
+#
+# Both need C++20. The API uses nlohmann/json, whose symbols carry its version, so the package
+# accepts nlohmann/json @PRAENORA_DEPS_TENSORSTORE_JSON_VERSION@ only.
+
+# $<LINK_LIBRARY:WHOLE_ARCHIVE,...>
+if(CMAKE_VERSION VERSION_LESS 3.24)
+    set(tensorstore_FOUND FALSE)
+    set(tensorstore_NOT_FOUND_MESSAGE "The package tensorstore needs CMake 3.24 or later.")
+    return()
+endif()
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+find_dependency(nlohmann_json @PRAENORA_DEPS_TENSORSTORE_JSON_VERSION@ EXACT CONFIG)
+
+if(NOT TARGET tensorstore::tensorstore)
+    get_filename_component(_tensorstore_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+
+    # The targets are global. Otherwise a project that finds the package in two directories would
+    # have two targets for one library, and a program that uses both would link it whole twice.
+    add_library(tensorstore::tensorstore STATIC IMPORTED GLOBAL)
+    set_target_properties(tensorstore::tensorstore PROPERTIES
+        IMPORTED_LOCATION "${_tensorstore_prefix}/lib/@PRAENORA_DEPS_FILE_tensorstore@"
+        IMPORTED_LINK_INTERFACE_LANGUAGES CXX
+        INTERFACE_INCLUDE_DIRECTORIES "${_tensorstore_prefix}/include"
+        INTERFACE_COMPILE_FEATURES cxx_std_20
+        INTERFACE_COMPILE_DEFINITIONS "@PRAENORA_DEPS_TENSORSTORE_DEFINITIONS@"
+        INTERFACE_COMPILE_OPTIONS "$<$<COMPILE_LANGUAGE:CXX>:@PRAENORA_DEPS_TENSORSTORE_OPTIONS@>"
+        INTERFACE_LINK_LIBRARIES "@PRAENORA_DEPS_TENSORSTORE_LINK_ITEMS@")
+
+    # The drivers, codecs and context resources register themselves in static initializers, which
+    # the linker keeps only when it links the library whole.
+    add_library(tensorstore::drivers STATIC IMPORTED GLOBAL)
+    set_target_properties(tensorstore::drivers PROPERTIES
+        IMPORTED_LOCATION "${_tensorstore_prefix}/lib/@PRAENORA_DEPS_FILE_tensorstore_drivers@"
+        IMPORTED_LINK_INTERFACE_LANGUAGES CXX
+        INTERFACE_LINK_LIBRARIES tensorstore::tensorstore)
+    add_library(tensorstore::all_drivers INTERFACE IMPORTED GLOBAL)
+    set_target_properties(tensorstore::all_drivers PROPERTIES
+        INTERFACE_LINK_LIBRARIES
+            "$<LINK_LIBRARY:WHOLE_ARCHIVE,tensorstore::drivers>;tensorstore::tensorstore")
+
+    unset(_tensorstore_prefix)
+endif()

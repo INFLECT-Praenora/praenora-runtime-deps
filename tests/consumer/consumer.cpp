@@ -23,6 +23,8 @@
 #include <exception>
 #include <string>
 
+#include "unattended.h"
+
 namespace {
 
 int failures = 0;
@@ -42,6 +44,7 @@ void check_version(const char* library, const std::string& reported, const char*
 }  // namespace
 
 int main() {
+    run_unattended();
     char* antimony_version = getVersionStr();
     std::string antimony = antimony_version != nullptr ? antimony_version : "";
     if (!antimony.empty() && antimony[0] == 'v') {

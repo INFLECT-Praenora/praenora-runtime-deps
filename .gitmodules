@@ -26,3 +26,43 @@
 	path = external/jsoncons
 	url = https://github.com/danielaparker/jsoncons.git
 	shallow = true
+[submodule "external/tensorstore"]
+	path = external/tensorstore
+	url = https://github.com/google/tensorstore.git
+	shallow = true
+[submodule "external/abseil-cpp"]
+	path = external/abseil-cpp
+	url = https://github.com/abseil/abseil-cpp.git
+	shallow = true
+[submodule "external/c-blosc"]
+	path = external/c-blosc
+	url = https://github.com/Blosc/c-blosc.git
+	shallow = true
+[submodule "external/half"]
+	path = external/half
+	url = https://github.com/anydsl/half.git
+	shallow = true
+[submodule "external/lz4"]
+	path = external/lz4
+	url = https://github.com/lz4/lz4.git
+	shallow = true
+[submodule "external/re2"]
+	path = external/re2
+	url = https://github.com/google/re2.git
+	shallow = true
+[submodule "external/riegeli"]
+	path = external/riegeli
+	url = https://github.com/google/riegeli.git
+	shallow = true
+[submodule "external/snappy"]
+	path = external/snappy
+	url = https://github.com/google/snappy.git
+	shallow = true
+[submodule "external/zlib"]
+	path = external/zlib
+	url = https://chromium.googlesource.com/chromium/src/third_party/zlib
+	shallow = true
+[submodule "external/zstd"]
+	path = external/zstd
+	url = https://github.com/facebook/zstd.git
+	shallow = true

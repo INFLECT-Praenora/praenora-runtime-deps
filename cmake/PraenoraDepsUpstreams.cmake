@@ -2,7 +2,7 @@
 #
 # Order: LLVM and libroadrunner-deps first, then libRoadRunner (which needs both) and libAntimony
 # (which needs libroadrunner-deps); nlohmann/json, then json-schema-validator (which needs it);
-# jsoncons, which needs none of them.
+# jsoncons, which needs none of them; TensorStore, which needs nlohmann/json.
 # Each project installs into a directory of the bundle during the build; the bundle is
 # CMAKE_INSTALL_PREFIX:
 #
@@ -12,6 +12,8 @@
 #   <bundle>/antimony                libAntimony
 #   <bundle>/json-schema-validator   json-schema-validator and nlohmann/json
 #   <bundle>/jsoncons                jsoncons
+#   <bundle>/tensorstore             TensorStore with the zarr3 driver, and the libraries it needs
+#                                    (PRAENORA_DEPS_TENSORSTORE_DEPENDENCIES)
 #
 # libroadrunner-deps itself installs into the build tree (work/libroadrunner-deps/install):
 # libRoadRunner's installation copies it, and libAntimony is built against it.
@@ -46,13 +48,74 @@ foreach(_praenora_deps_marker IN ITEMS
         "antimony/CMakeLists.txt"
         "nlohmann-json/CMakeLists.txt"
         "json-schema-validator/CMakeLists.txt"
-        "jsoncons/CMakeLists.txt")
+        "jsoncons/CMakeLists.txt"
+        "tensorstore/CMakeLists.txt"
+        "abseil-cpp/CMakeLists.txt"
+        "c-blosc/blosc/blosc.h"
+        "half/include/half.hpp"
+        "lz4/lib/lz4.h"
+        "re2/re2/re2.h"
+        "riegeli/riegeli/base/BUILD"
+        "snappy/snappy.h"
+        "zlib/zlib.h"
+        "zstd/lib/zstd.h")
     if(NOT EXISTS "${PROJECT_SOURCE_DIR}/external/${_praenora_deps_marker}")
         message(FATAL_ERROR "external/${_praenora_deps_marker} is missing: the submodules are not "
             "checked out. Run\n  git submodule update --init --recursive --depth 1\nin "
             "${PROJECT_SOURCE_DIR} (docs/building.md).")
     endif()
 endforeach()
+
+# The versions of TensorStore's dependencies are those that TensorStore names
+# (PRAENORA_DEPS_TENSORSTORE_PINS in cmake/PraenoraDepsVersions.cmake).
+foreach(_praenora_deps_pin IN LISTS PRAENORA_DEPS_TENSORSTORE_PINS)
+    string(REPLACE "|" ";" _praenora_deps_pin "${_praenora_deps_pin}")
+    list(GET _praenora_deps_pin 0 _praenora_deps_component)
+    list(GET _praenora_deps_pin 2 _praenora_deps_directory)
+    list(GET _praenora_deps_pin 3 _praenora_deps_version)
+    set(_praenora_deps_workspace
+        "external/tensorstore/third_party/${_praenora_deps_directory}/workspace.bzl")
+    file(READ "${PROJECT_SOURCE_DIR}/${_praenora_deps_workspace}" _praenora_deps_text)
+    set_property(DIRECTORY APPEND PROPERTY
+        CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/${_praenora_deps_workspace}")
+    string(FIND "${_praenora_deps_text}" "${_praenora_deps_version}" _praenora_deps_position)
+    if(_praenora_deps_position EQUAL -1)
+        message(FATAL_ERROR "${_praenora_deps_workspace} does not name "
+            "${_praenora_deps_version}, the version of ${_praenora_deps_component} in "
+            "cmake/PraenoraDepsVersions.cmake. Update TensorStore and its dependencies together "
+            "(docs/building.md#updating-an-upstream-dependency).")
+    endif()
+endforeach()
+
+# What TensorStore's build needs beyond the other upstream builds: a compiler with the parts of
+# C++20 it uses (the minimum versions are those of its installation guide) and Python 3.11, which
+# generates its build files.
+foreach(_praenora_deps_minimum IN ITEMS "GNU|12" "Clang|16" "AppleClang|15" "MSVC|19.42")
+    string(REPLACE "|" ";" _praenora_deps_minimum "${_praenora_deps_minimum}")
+    list(GET _praenora_deps_minimum 0 _praenora_deps_compiler)
+    list(GET _praenora_deps_minimum 1 _praenora_deps_version)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL _praenora_deps_compiler AND
+       CMAKE_CXX_COMPILER_VERSION VERSION_LESS _praenora_deps_version)
+        message(FATAL_ERROR "TensorStore needs ${_praenora_deps_compiler} "
+            "${_praenora_deps_version} or later, not ${CMAKE_CXX_COMPILER_VERSION} "
+            "(docs/building.md#requirements).")
+    endif()
+endforeach()
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+
+# The program that generates TensorStore's build files compares the paths that CMake gives it with
+# those that the operating system reports, and fails when they differ by a symbolic link. Windows
+# reports paths as they are given.
+if(NOT CMAKE_HOST_WIN32)
+    foreach(_praenora_deps_path IN ITEMS "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}")
+        file(REAL_PATH "${_praenora_deps_path}" _praenora_deps_real_path)
+        if(NOT _praenora_deps_path STREQUAL _praenora_deps_real_path)
+            message(FATAL_ERROR "The path\n  ${_praenora_deps_path}\ncontains a symbolic link, "
+                "with which TensorStore's build does not work. Configure from the real path\n"
+                "  ${_praenora_deps_real_path}\n(docs/building.md#platform-notes).")
+        endif()
+    endforeach()
+endif()
 
 # cl stops with error C1083 when the path of an object file is longer than 259 characters. With
 # MSVC, stop here when the longest object file path below the work directory
@@ -198,3 +261,63 @@ _praenora_deps_add_upstream(json-schema-validator "${PRAENORA_DEPS_JSON_PREFIX}"
 _praenora_deps_add_upstream(jsoncons "${CMAKE_INSTALL_PREFIX}/jsoncons"
     ARGS
         "-DJSONCONS_BUILD_TESTS:BOOL=OFF")
+
+# TensorStore: the libraries for the parts of its API that need no other dependency, the zarr3
+# driver and the key-value store for local files. Its CMake build, which it generates from its Bazel
+# files, downloads its dependencies and installs nothing. The files in cmake/tensorstore make it
+# use the submodules and add the installation: CMAKE_MODULE_PATH makes TensorStore's build include
+# cmake/tensorstore/bazel_to_cmake.cmake in place of its own module of that name.
+#
+# - PRAENORA_DEPS_TENSORSTORE_TARGETS and PRAENORA_DEPS_RIEGELI_TARGETS, read by these modules, are
+#   the Bazel targets to build with what they need. By default TensorStore builds every driver and
+#   key-value store, with about 40 dependencies, and riegeli every package, with OpenSSL,
+#   protobuf, bzip2 and xz among its dependencies.
+# - FETCHCONTENT_FULLY_DISCONNECTED turns a download of a dependency into an error.
+# - TENSORSTORE_USE_SYSTEM_NLOHMANN_JSON: the bundle's nlohmann/json, which TensorStore's API uses.
+# - TENSORSTORE_USE_SYSTEM_JPEG and _DAV1D: these libraries are not used, but TensorStore's build
+#   requires NASM unless they are declared to come from the system.
+# - CMAKE_CXX_FLAGS_DEBUG, with MSVC only: CMake's default with /RTCs in place of /RTC1, which is
+#   /RTCs and /RTCu. /RTCu reports a variable that is read before anything is assigned to it, and
+#   TensorStore does this where the value does not matter: NDIteratorsWithManagedBuffers
+#   (tensorstore/internal/nditerable_buffer_management.h) copies the array buffer_kinds, of which it
+#   assigns only the elements that are used later, and there may be none. With /RTC1, a Debug build
+#   therefore stops when it reads an array converted to another data type. The C code of the
+#   dependencies keeps /RTC1.
+set(_praenora_deps_tensorstore_flags "")
+if(MSVC)
+    string(REPLACE "/RTC1" "/RTCs" _praenora_deps_tensorstore_flags "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(PREPEND _praenora_deps_tensorstore_flags "-DCMAKE_CXX_FLAGS_DEBUG:STRING=")
+endif()
+_praenora_deps_add_upstream(tensorstore "${CMAKE_INSTALL_PREFIX}/tensorstore"
+    DEPENDS nlohmann-json
+    ARGS
+        "-DCMAKE_MODULE_PATH:PATH=${PROJECT_SOURCE_DIR}/cmake/tensorstore"
+        "-DPython3_EXECUTABLE:FILEPATH=${Python3_EXECUTABLE}"
+        "-DFETCHCONTENT_FULLY_DISCONNECTED:BOOL=ON"
+        "-DTENSORSTORE_USE_SYSTEM_NLOHMANN_JSON:BOOL=ON"
+        "-DTENSORSTORE_USE_SYSTEM_JPEG:BOOL=ON"
+        "-DTENSORSTORE_USE_SYSTEM_DAV1D:BOOL=ON"
+        ${_praenora_deps_tensorstore_flags}
+        "-Dnlohmann_json_DIR:PATH=${PRAENORA_DEPS_JSON_PREFIX}/share/cmake/nlohmann_json"
+        "-DPRAENORA_DEPS_TENSORSTORE_TARGETS:STRING=//tensorstore:tensorstore"
+            //tensorstore:auto
+            //tensorstore:cast
+            //tensorstore:downsample
+            //tensorstore:index_space
+            //tensorstore:open
+            //tensorstore:stack
+            //tensorstore:virtual_chunked
+            //tensorstore/driver/zarr3:zarr3
+            //tensorstore/kvstore/file:file
+            //tensorstore/serialization:batch
+            //tensorstore/serialization:status
+            //tensorstore/util:stop_token
+        "-DPRAENORA_DEPS_RIEGELI_TARGETS:STRING=//riegeli/base:all"
+            //riegeli/bytes:all
+            //riegeli/digests:crc32c_digester
+            //riegeli/digests:digesting_reader
+            //riegeli/digests:digesting_writer
+            //riegeli/endian:all
+            //riegeli/varint:all
+            //riegeli/zlib:all
+            //riegeli/zstd:all)

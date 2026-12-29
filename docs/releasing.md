@@ -51,6 +51,12 @@ Its jobs:
    built commit, with every archive and `.sha256` file. A draft is visible only to users with write
    access, and creates no tag; publishing it creates the tag `v<version>` on that commit.
 
+TensorStore's build needs Python 3.11 or newer, and MSVC 19.42 (Visual Studio 2022 version 17.12)
+or later on Windows ([building.md](building.md#requirements)). The jobs use what the images have;
+configuration prints the interpreter and stops when it or the compiler is too old. A run of the
+workflow in which `windows-x64-debug` passes with TensorStore is not yet verified
+([building.md](building.md#platform-notes)).
+
 The runner labels name fixed image versions, not `ubuntu-latest`, `macos-latest` or
 `windows-latest`, which GitHub moves to newer images: the compiler of the image names the bundle,
 and a consumer must build with that compiler or a newer one of the same family.
