@@ -332,6 +332,24 @@ commit, and `components.tensorstore.commit` identifies the sources.
   `-exported_symbol` on macOS). The compiler's visibility settings are not enough, because they do
   not apply to the code of the static libraries: without the list, a shared library that links
   TensorStore exports several thousand symbols, zlib's among them.
+- **Other Abseil headers.** The bundle's Abseil headers are in `<bundle>/tensorstore/include`. A
+  target that also links a library whose include directory holds another Abseil must list
+  `tensorstore::all_drivers` first, because the compiler searches the include directories in the
+  order in which the target links the libraries. This applies to Homebrew's libraries, such as
+  spdlog, on a machine that has Homebrew's Abseil: they share `/opt/homebrew/include`. In the other
+  order the target compiles against the other Abseil, and the link fails with undefined symbols that
+  name its version, such as `absl::lts_20260817::Status`. Both orders were checked on macOS with
+  Homebrew's spdlog; other platforms are not yet verified.
+- **ThreadSanitizer.** A consumer that is compiled with `-fsanitize=thread` links the bundle, but
+  ThreadSanitizer then reports data races in TensorStore's code. Compile the source files that
+  include TensorStore's headers with `-fno-sanitize=thread`; the rest of the consumer can stay
+  instrumented. On macOS, a provider built this way in a ThreadSanitizer build of the Praenora
+  runtime ran without reports (other platforms are not yet verified). The reports in
+  `tensorstore::internal_future` appear because the bundle's libraries are not instrumented: with an
+  instrumented TensorStore they do not. An instrumented TensorStore does not help, however, because
+  ThreadSanitizer then reports its thread pool. The pool's task queue
+  (`tensorstore/internal/container/single_producer_queue.h`) uses `std::atomic_thread_fence`, which
+  ThreadSanitizer does not support, so these reports are probably false (not yet verified).
 - **Data types `r<N>`.** Creating an array with one of zarr v3's raw data types (`r8`, `r16` and so
   on) ends the process with a failed check (`range size mismatch`) instead of an error status. This
   is a defect of TensorStore 0.1.87; its published Python package does the same. A program that
