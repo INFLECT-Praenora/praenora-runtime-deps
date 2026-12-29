@@ -36,15 +36,15 @@ four bundles; the Praenora runtime's workflow builds the runtime with both provi
 and its tests pass on each platform. The presets `linux-x64-debug` and `macos-arm64-debug` are not
 yet verified.
 
-The bundle with TensorStore (0.3.0) is verified on Linux x86-64 with GCC 13 (`linux-x64-release`):
-the build, the bundle's checks, and a Debug build of the Praenora runtime with both providers
-against an unpacked copy of the archive, in which none of the runtime's tests fails. The runtime
-does not use TensorStore yet. In the GitHub Actions workflow, the build and the bundle's checks pass
-for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`. `windows-x64-debug` with
-TensorStore builds there, but its checks are not yet verified
+The bundle with TensorStore, before Eigen was added to it, is verified on Linux x86-64 with GCC 13
+(`linux-x64-release`): the build, the bundle's checks, and a Debug build of the Praenora runtime
+with both providers against an unpacked copy of the archive, in which none of the runtime's tests
+fails. The runtime does not use TensorStore yet. In the GitHub Actions workflow, the build and the
+bundle's checks pass for `linux-x64-release`, `macos-arm64-release` and `windows-x64-release`.
+`windows-x64-debug` with TensorStore builds there, but its checks are not yet verified
 ([docs/building.md](docs/building.md#platform-notes)).
 
-The bundle with Eigen (0.4.0) is verified on macOS arm64 with AppleClang 17
+The bundle with TensorStore and Eigen (0.3.0) is verified on macOS arm64 with AppleClang 17
 (`macos-arm64-release`): the build, the bundle's checks, and a Debug build of the Praenora runtime
 with both providers against an unpacked copy of the archive, in which none of the runtime's tests
 fails. The runtime does not use Eigen yet. The other presets are not yet verified with Eigen.

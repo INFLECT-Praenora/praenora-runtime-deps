@@ -79,7 +79,7 @@ A bundle's name identifies its version, platform, compiler and build type:
 praenora-runtime-deps-<version>-<os>-<arch>-<compiler>-<config>
 ```
 
-for example `praenora-runtime-deps-0.4.0-macos-arm64-appleclang17-release`. No field contains `-`.
+for example `praenora-runtime-deps-0.3.0-macos-arm64-appleclang17-release`. No field contains `-`.
 
 | Field | Values | Source |
 |---|---|---|
@@ -121,7 +121,7 @@ identifies the commit.
 
 The CMake package accepts a requested version when the bundle's version is at least that version
 and, while the major version is 0, has the same minor version (from 1.0, the same major version).
-A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.4)`.
+A consumer therefore requests `MAJOR.MINOR`, for example `find_package(PraenoraRuntimeDeps 0.3)`.
 
 ## Manifest
 
@@ -247,8 +247,8 @@ archive with a step such as this one for Linux (not yet verified):
 - name: Fetch the dependency bundle
   env:
     GH_TOKEN: ${{ github.token }}
-    DEPS_VERSION: 0.4.0
-    DEPS_ARCHIVE: praenora-runtime-deps-0.4.0-linux-x86_64-gcc13-release.tar.xz
+    DEPS_VERSION: 0.3.0
+    DEPS_ARCHIVE: praenora-runtime-deps-0.3.0-linux-x86_64-gcc13-release.tar.xz
     DEPS_SHA256: <the archive's SHA-256>
   run: |
     gh release download "v$DEPS_VERSION" --repo INFLECT-Praenora/praenora-runtime-deps \
@@ -267,7 +267,7 @@ lists the bundle's directories as in
 them (`consumer.cmake_prefix_path` lists the directories of each platform). The runtime's other
 dependencies come from the runner's package manager. A developer can download an archive the same
 way, for example
-`gh release download v0.4.0 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
+`gh release download v0.3.0 --repo INFLECT-Praenora/praenora-runtime-deps --pattern '*-macos-arm64-*'`,
 instead of building the bundle.
 
 ### Checking a bundle at build time
@@ -277,7 +277,7 @@ A consumer's build can check a bundle's version and labels before it uses the bu
 ```cmake
 # CMAKE_PREFIX_PATH holds <bundle>, or PraenoraRuntimeDeps_DIR names
 # <bundle>/lib/cmake/PraenoraRuntimeDeps.
-find_package(PraenoraRuntimeDeps 0.4 CONFIG REQUIRED)
+find_package(PraenoraRuntimeDeps 0.3 CONFIG REQUIRED)
 list(PREPEND CMAKE_PREFIX_PATH ${PraenoraRuntimeDeps_PREFIX_PATH})
 set(LLVM_INSTALL_PREFIX "${PraenoraRuntimeDeps_LLVM_INSTALL_PREFIX}")
 ```
